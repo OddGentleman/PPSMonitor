@@ -1,0 +1,50 @@
+// Use measurement age, not the number of unsuccessful HTTP requests.
+var measuredAt=null, lastId=null, expired=false, drawnAge=-1;
+function updateAge(){
+  if(document.hidden || measuredAt===null || expired) return;
+  var elapsed=Date.now()-measuredAt;
+  if(elapsed<0 || elapsed>=15000){
+    expired=true;
+    drawStation(null);
+    el('link').className='lost';
+    put('state','Зв’язок втрачено');
+    put('age','Немає свіжих даних');
+    return;
+  }
+  var seconds=Math.floor(elapsed/1000);
+  if(seconds===drawnAge) return;
+  drawnAge=seconds;
+  put('age','Оновлено '+seconds+' с тому');
+  if(elapsed>=5000){
+    el('link').className='delayed';
+    put('state','Затримка даних · '+seconds+' с');
+  }
+}
+function render(d){
+  var now=Date.now();
+  var valid=d && d.connected===true && d.stale===false &&
+    typeof d.battery==='number' && d.battery>=0 && d.battery<=100 &&
+    typeof d.input_watts==='number' && typeof d.output_watts==='number';
+  if(valid){
+    var age=typeof d.age_ms==='number'?d.age_ms:1000*(d.last_update_seconds||0);
+    var same=d.sample_id!=null && lastId===d.sample_id;
+    if(same){
+      // A repeated frame must never make an old sample appear current again.
+      measuredAt=Math.min(measuredAt,now-age);
+    }else if(age>=0 && age<15000){
+      measuredAt=now-age;
+      lastId=d.sample_id;
+      expired=false;
+      drawnAge=-1;
+      el('link').className='live';
+      drawStation(d);
+    }
+  }
+  if(measuredAt===null){
+    drawStation(d && d.connected===false?d:null);
+    return;
+  }
+  updateAge();
+}
+// This clock keeps running even while a request is waiting for a response.
+setInterval(updateAge,250);

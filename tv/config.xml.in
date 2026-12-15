@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<widget xmlns="http://www.w3.org/ns/widgets" xmlns:tizen="http://tizen.org/ns/widgets" id="http://local.fossibot/monitor" version="0.2.2" viewmodes="maximized">
+  <name>FOSSiBOT</name>
+  <icon src="icon.png"/>
+  <content src="index.html"/>
+  <access origin="http://ESP_IP" subdomains="false"/>
+  <access origin="https://oblenergo.cv.ua" subdomains="false"/>
+  <tizen:application id="FmLocal360.Monitor" package="FmLocal360" required_version="5.0"/>
+  <tizen:profile name="tv-samsung"/>
+  <tizen:privilege name="http://tizen.org/privilege/internet"/>
+  <tizen:metadata key="http://samsung.com/tv/metadata/use.preview" value="endpoint_URL=http://ESP_IP/hub.json"/>
+  <tizen:app-control>
+    <tizen:src name="index.html" reload="disable"/>
+    <tizen:operation name="http://samsung.com/appcontrol/operation/eden_resume"/>
+  </tizen:app-control>
+</widget>
