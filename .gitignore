@@ -11,6 +11,12 @@
 !/.gitignore
 !/LICENSE
 !/README.md
+!/docs/
+!/docs/images/
+!/README.uk.md
+!/docs/images/power-outage.png
+!/docs/images/power-restored.png
+!/docs/images/tv-dashboard.png
 !/WiFi.cmd
 !/alerts/CardData.cs
 !/alerts/FossibotAlerts.csproj
