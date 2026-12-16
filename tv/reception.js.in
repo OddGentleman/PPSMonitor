@@ -1,6 +1,7 @@
 // Use measurement age, not the number of unsuccessful HTTP requests.
 var measuredAt=null, lastId=null, expired=false, drawnAge=-1;
 function updateAge(){
+  powerHistory.tick(Date.now());
   if(document.hidden || measuredAt===null || expired) return;
   var elapsed=Date.now()-measuredAt;
   if(elapsed<0 || elapsed>=15000){
@@ -38,6 +39,7 @@ function render(d){
       drawnAge=-1;
       el('link').className='live';
       drawStation(d);
+      powerHistory.add(d);
     }
   }
   if(measuredAt===null){

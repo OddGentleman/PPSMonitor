@@ -13,7 +13,9 @@
 #include "grid.h"
 #include "notify.h"
 GridFilter gridFilter;
-#define FM_VERSION "0.7.0"
+#include "history.h"
+PowerHistory powerHistory;
+#define FM_VERSION "0.8.0"
 #else
 #define FM_VERSION "0.6.1"
 #endif
@@ -68,6 +70,7 @@ void receiveData(NimBLERemoteCharacteristic*,uint8_t* data,size_t len,bool){
     portENTER_CRITICAL(&guard);
     sample=r;
 #ifdef FM_ALERTS
+    powerHistory.record(r.ms,r.output);
     int event=gridFilter.update(gridState(r.ac10,r.gridWatts,r.flags),now);
 #endif
     auto id=++frames;
@@ -97,6 +100,50 @@ struct LinkEvents : NimBLEClientCallbacks {
     }
   }
 } linkEvents;
+#ifdef FM_ALERTS
+String boardTime(int64_t ms){
+  char text[24];
+  snprintf(text,sizeof(text),"%lld",(long long)ms);
+  return String(text);
+}
+// Stream small chunks. Never build a full day's JSON on the ESP heap.
+// Subsequent BLE reads cannot modify the sampled end bucket in this response.
+void servePowerHistory(){
+  portENTER_CRITICAL(&guard);
+  auto now=clockMs();
+  auto end=PowerHistory::minute(now);
+  auto newest=powerHistory.get(end);
+  portEXIT_CRITICAL(&guard);
+  auto first=PowerHistory::start(end);
+  web.sendHeader("Cache-Control","no-store");
+  web.setContentLength(CONTENT_LENGTH_UNKNOWN);
+  web.send(200,"application/json","");
+  String part;
+  part.reserve(1050);
+  part="{\"uptime_ms\":"+boardTime(now)+",\"first_minute\":"+String(first)+",\"peaks\":[";
+  for(auto m=first;m<=end;++m){
+    portENTER_CRITICAL(&guard);
+    auto v=m==end?newest:powerHistory.get(m);
+    portEXIT_CRITICAL(&guard);
+    if(m!=first) part+=',';
+    if(v==PowerHistory::missing) part+="null";
+    else{
+      part+='[';
+      part+=String(PowerHistory::watts(v));
+      part+=',';
+      part+=String(PowerHistory::offset(v));
+      part+=']';
+    }
+    if(part.length()>=1000){
+      web.sendContent(part);
+      part="";
+    }
+  }
+  part+="]}";
+  web.sendContent(part);
+  web.sendContent("");
+}
+#endif
 String flag(int v){return v<0?"null":(v?"true":"false");}
 #ifdef FM_ALERTS
 String gridInfo(){
@@ -110,7 +157,7 @@ String gridInfo(){
   info+=",\"ac_raw\":"+(recent?String(r.ac10):String("null"));
   info+=",\"ac_flags\":"+(recent?String(r.flags):String("null"));
   info+=",\"ac_watts\":"+(recent?String(r.gridWatts):String("null"));
-  info+=",\"idle_poll_ms\":10000,\"alerts_accepted\":"+String(notices::accepted.load());
+  info+=",\"idle_poll_ms\":1000,\"alerts_accepted\":"+String(notices::accepted.load());
   return info+",\"alerts_failed\":"+String(notices::failed.load());
 }
 #endif
@@ -125,10 +172,13 @@ String status(){
   bool ok=link && age>=0 && age<15;
   bool flags=ok && r.flags!=65535;
   String s;
-  s.reserve(560);
+  s.reserve(720);
   s="{\"connected\":"+flag(link)+",\"stale\":"+flag(!ok);
   s+=",\"last_update_seconds\":"+(age<0?String("null"):String((uint32_t)age));
   s+=",\"sample_id\":"+String(id);
+#ifdef FM_ALERTS
+  s+=",\"uptime_ms\":"+boardTime(clockMs());
+#endif
   s+=",\"age_ms\":"+(ageMs<0?String("null"):String((uint32_t)ageMs));
   s+=",\"poll_ms\":"+String(periodMs.load());
   s+=",\"live_polling\":"+flag(d.live(clockMs()));
@@ -225,7 +275,8 @@ void bleLoop(void*){
         auto now=clockMs();
         auto d=demandSnapshot();
 #ifdef FM_ALERTS
-        bool background=!lastSent || now-lastSent>=10000;
+        // Maintain history even with the TV closed. nextPoll still limits BLE reads.
+        bool background=true;
         if(background && lastSent && now-std::max(snapshot().ms,connectedAt)>35000 && !d.live(now)) break;
 #else
         bool background=false;
@@ -355,6 +406,9 @@ void setup(){
       web.sendHeader("Cache-Control","no-store");
       web.send(200,"application/json",s);
     });
+#ifdef FM_ALERTS
+    web.on("/power-history",HTTP_GET,servePowerHistory);
+#endif
     web.on("/status",HTTP_GET,[]{
       ++reads;readIP=web.client().remoteIP();
       requestReading(true);

@@ -14,6 +14,7 @@ with tempfile.TemporaryDirectory(dir=".pio") as folder:
     assert 'http://'+ip+'/hub.json' in conf
     html=(app/'index.html').read_text('utf8')
     assert 'http://'+ip+'/status' in html and "10009" in html
+    assert 'http://'+ip+'/power-history' in html and 'ESP_IP' not in html
     assert 'inf7' in html and 'Група 7' in html and 'SCHEDULE_GROUP' not in html
     subprocess.run(['node','--check'],input=html.split('<script>')[1].split('</script>')[0].encode(),check=True)
     parts=re.findall(r'R"\((.*?)\)"',Path('src/main.cpp').read_text('utf8'))

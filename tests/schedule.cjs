@@ -32,7 +32,8 @@ function fixture(date,cells){
     await waitForReady();
     assert.deepEqual(await page.locator('#today .periods span').allTextContents(),['10:30–12:30','18:30–20:30']);
     assert.equal(await text('#summary'),'За графіком без світла до 20:30');
-    assert.equal(await text('#tomorrow .empty'),'Ще не опубліковано');
+    assert.equal(await page.locator('#tomorrow').isVisible(),false);
+    assert.equal(await page.locator('.key').count(),0);
     assert.equal(await text('#soc'),'51,7');
     await page.waitForTimeout(550);
     for(const width of [1280,1920]){

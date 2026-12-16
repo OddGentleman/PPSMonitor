@@ -16,7 +16,7 @@ New-Item -ItemType Directory -Force "$work\src", $dist | Out-Null
 if (!(Test-Path "$work\platformio.ini") -or (Get-FileHash platformio.ini).Hash -ne (Get-FileHash "$work\platformio.ini").Hash) {
   Copy-Item -LiteralPath platformio.ini -Destination $work
 }
-foreach($name in 'demand.h','icon.h','main.cpp','ota.cpp','ota.h','page.h','protocol.h'){
+foreach($name in 'demand.h','history.h','icon.h','main.cpp','ota.cpp','ota.h','page.h','protocol.h'){
   Copy-Item -LiteralPath "src\$name" -Destination "$work\src" -Force
 }
 Copy-Item -LiteralPath "$base\keys\ota_key.h" -Destination "$work\src" -Force

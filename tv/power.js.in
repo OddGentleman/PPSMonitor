@@ -1,0 +1,160 @@
+// ESP32 records a maximum and its time for each minute, even without a viewer.
+// Translate the board's monotonic timestamps using the TV clock on receipt.
+var powerHistory=(function(){
+  var minute=60000,day=1440*minute, spans=[1440,360,60,15], labels=['24 год','6 год','1 год','15 хв'];
+  var bins=[], origin=null, zoom=0, endAt=null, best=null, loaded=false;
+  var request=null, failed=false, lastTick=-1, dirty=true;
+  function pad(n){return ('0'+n).slice(-2)}
+  function clock(t,seconds){
+    var d=new Date(t);
+    return pad(d.getHours())+':'+pad(d.getMinutes())+(seconds?':'+pad(d.getSeconds()):'');
+  }
+  function label(t,now){
+    var d=new Date(t), n=new Date(now);
+    return (d.toDateString()===n.toDateString()?'':pad(d.getDate())+'.'+pad(d.getMonth()+1)+' ')+clock(t,true);
+  }
+  function integer(n){return typeof n==='number' && isFinite(n) && n>=0 && Math.floor(n)===n}
+  function accept(d,at){
+    if(!d || !integer(d.uptime_ms) || !integer(d.first_minute) || !Array.isArray(d.peaks)) return false;
+    var last=Math.floor(d.uptime_ms/minute);
+    if(d.first_minute!==Math.max(0,last-1440) || d.peaks.length!==last-d.first_minute+1) return false;
+    var rows=[];
+    for(var i=0;i<d.peaks.length;i++){
+      var p=d.peaks[i],m=d.first_minute+i;
+      if(p===null)continue;
+      if(!Array.isArray(p) || p.length!==2 || !integer(p[0]) || p[0]>=65535 ||
+         !integer(p[1]) || p[1]>=minute || m*minute+p[1]>d.uptime_ms)return false;
+      rows.push({m:m,ms:m*minute+p[1],w:p[0]});
+    }
+    var boot=at-d.uptime_ms;
+    if(origin!==null && Math.abs(origin-boot)<3000){
+      if(Math.abs(origin-boot)<1000)boot=origin; // Avoid timestamp jitter between snapshots.
+      // A status reply may have arrived after the history snapshot.
+      var recent=bins[bins.length-1], tail=rows[rows.length-1];
+      if(recent && recent.ms>d.uptime_ms){
+        if(!tail || tail.m<recent.m) rows.push(recent);
+        else if(recent.w>tail.w) rows[rows.length-1]=recent;
+      }
+    }else{endAt=null}
+    bins=rows;origin=boot;loaded=true;
+    return true;
+  }
+  function refresh(){
+    if(document.hidden || request)return;
+    var x=new XMLHttpRequest(),started=Date.now();
+    request=x;
+    function finish(data){
+      if(x!==request)return;
+      request=null;
+      failed=!accept(data,Math.round((started+Date.now())/2));
+      resize();
+    }
+    try{
+      x.open('GET','http://ESP_IP/power-history');x.timeout=5000;
+      x.onload=function(){var d=null;try{if(x.status===200)d=JSON.parse(x.responseText)}catch(e){}finish(d)};
+      x.onerror=x.ontimeout=x.onabort=function(){finish(null)};
+      x.send();
+    }catch(e){finish(null)}
+  }
+  function add(d){
+    if(!loaded || !integer(d.uptime_ms) || !integer(d.age_ms) || !integer(d.output_watts) || d.output_watts>=65535)return;
+    var ms=d.uptime_ms-d.age_ms, now=Date.now();
+    if(ms<0)return;
+    if(Math.abs(now-d.uptime_ms-origin)>5000){
+      loaded=false;bins=[];origin=null;endAt=null;resize();refresh();return;
+    }
+    var m=Math.floor(ms/minute),tail=bins[bins.length-1],p={m:m,ms:ms,w:d.output_watts};
+    if(!tail || tail.m<m) bins.push(p);
+    else if(tail.m===m && tail.w<p.w) bins[bins.length-1]=p;
+    else return;
+    while(bins.length && bins[0].m<m-1440) bins.shift();
+    dirty=true;
+  }
+  function navigate(code){
+    var now=Date.now(),span=spans[zoom]*minute,mid=(endAt||now)-span/2;
+    if(code===38 && zoom<spans.length-1){
+      if(best && best.w>0)mid=origin+best.ms;
+      zoom++;
+    }else if(code===40 && zoom>0)zoom--;
+    else if((code===37 || code===39) && zoom>0)mid+=(code===37?-1:1)*span/2;
+    else return;
+    span=spans[zoom]*minute;
+    var aim=Math.max(now-day+span,mid+span/2);
+    endAt=(!zoom || aim>=now-1000)?null:aim;
+    resize();
+  }
+  function tick(now){
+    if(document.hidden)return;
+    var second=Math.floor(now/1000);
+    if(!dirty && second===lastTick)return;
+    lastTick=second;dirty=false;
+    var duration=spans[zoom]*minute;
+    if(endAt!==null)endAt=Math.max(now-day+duration,Math.min(now,endAt));
+    var end=endAt||now,start=end-duration;
+    var visible=[];
+    best=null;
+    for(var i=0;i<bins.length;i++){
+      var p=bins[i],t=origin+p.ms;
+      if(t<=start || t>end)continue;
+      visible.push(p);
+      if(!best || p.w>best.w)best=p;
+    }
+    put('windowLabel',labels[zoom]);
+    put('peakPower',best?'Пік '+watts(best.w):'');
+    put('peakTime',best && best.w>0?label(origin+best.ms,now):'');
+    put('graphHint',!loaded?(failed?'Історія недоступна':'Завантаження історії…'):
+       !best?'Немає вимірювань':best.w===0?'Без споживання':'');
+    put('graphKeys',failed && loaded?'Історія без оновлення':zoom?'↑↓ Масштаб　← → Період':'↑ Наблизити графік');
+    for(var n=0;n<=4;n++)put('tick'+n,n===4 && !endAt?'Зараз':clock(start+duration*n/4,false));
+    var canvas=el('powerPlot');
+    if(!canvas.getContext || !canvas.clientWidth || !canvas.clientHeight)return;
+    var W=canvas.clientWidth,H=canvas.clientHeight;
+    if(canvas.width!==W || canvas.height!==H){canvas.width=W;canvas.height=H}
+    var c=canvas.getContext('2d');
+    if(!c)return;
+    var unit=W/600, left=Math.round(64*unit), right=W-7*unit, top=11*unit, base=H-11*unit;
+    var hi=best?best.w:0,step=hi>2000?500:hi>500?200:hi>100?50:20;
+    var max=Math.max(100,Math.ceil(hi*1.08/step)*step);
+    function x(ms){return left+(origin+ms-start)*(right-left)/duration}
+    function y(v){return base-(base-top)*v/max}
+    c.clearRect(0,0,W,H);
+    c.font=Math.round(15*unit)+'px Arial,sans-serif';
+    c.textAlign='right';c.textBaseline='middle';
+    for(var j=0;j<=2;j++){
+      var value=j*max/2,yy=Math.round(y(value));
+      c.fillStyle='#b6c7d6';c.fillText(String(value),left-13*unit,yy);
+      c.fillStyle='#334354';c.fillRect(left,yy,right-left,1);
+    }
+    c.fillStyle='rgba(146,177,202,0.13)';
+    for(var k=0;k<=4;k++)c.fillRect(Math.round(left+(right-left)*k/4),top,1,base-top);
+    if(!best)return;
+    var shade=c.createLinearGradient(0,top,0,base);
+    shade.addColorStop(0,'#69e5b5');shade.addColorStop(1,'#2a887a');
+    var pitch=(right-left)/spans[zoom],gap=zoom>1?Math.min(pitch*.18,3*unit):0;
+    // Draw each minute independently. No line across missing data.
+    for(var b=0;b<visible.length;b++){
+      var v=visible[b],lo=Math.max(left,x(v.m*minute)),high=Math.min(right,x((v.m+1)*minute));
+      var width=Math.max(1,Math.ceil(high-lo-gap)),h=Math.max(2*unit,base-y(v.w));
+      var px=Math.min(right-width,Math.floor(lo+gap/2));
+      c.fillStyle=shade;c.fillRect(px,base-h,width,h);
+      c.fillStyle='#69e5b5';c.fillRect(px,base-h,width,Math.min(h,2*unit));
+    }
+    if(best.w>0){
+      var bx=x(best.ms),by=y(best.w);
+      c.fillStyle='#ffca62';c.fillRect(bx-unit,by,2*unit,base-by);
+      c.beginPath();c.arc(bx,by,5.25*unit,0,Math.PI*2);c.fill();
+      c.lineWidth=1.7*unit;c.strokeStyle='#151f2a';c.stroke();
+    }
+  }
+  function resize(){dirty=true;tick(Date.now())}
+  if(typeof window!=='undefined'){
+    window.addEventListener('resize',resize);
+    document.addEventListener('visibilitychange',function(){
+      if(document.hidden){
+        var x=request;request=null;if(x)x.abort();
+      }else{resize();refresh()}
+    });
+    setInterval(refresh,60000);
+  }
+  return {add:add,tick:tick,resize:resize,refresh:refresh,navigate:navigate};
+})();

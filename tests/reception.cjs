@@ -6,7 +6,7 @@ let now=100000, request, visibility;
 const timers={}, nodes={};
 const document={hidden:false, getElementById(id){return nodes[id]??={style:{}}},
   addEventListener(name,fn){if(name==='visibilitychange') visibility=fn}};
-const ctx={document, Date:{now:()=>now},setInterval(fn,ms){timers[ms]=fn},
+const ctx={document, Date:class extends Date { static now(){return now} },setInterval(fn,ms){timers[ms]=fn},
   XMLHttpRequest:class {open(){} send(){request=this} abort(){this.onabort()}}};
 vm.runInNewContext(code,ctx);
 const sample={connected:true,stale:false,battery:46.1,input_watts:0,output_watts:360,

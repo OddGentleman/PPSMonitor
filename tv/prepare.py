@@ -23,19 +23,22 @@ def template(name):
 anchor='function render(d){'
 if html.count(anchor)!=1:
     raise ValueError('Missing station renderer in the base page')
-html=html.replace(anchor,template('reception.js')+'\nfunction drawStation(d){')
+html=html.replace(anchor,template('power.js').replace('ESP_IP',str(ip))+'\n'+template('reception.js')+'\nfunction drawStation(d){')
 html=html.replace('</style>',template('dashboard.css')+'</style>')
+html=html.replace('<span id="link">','<div class="row"><span id="link">').replace('</header>','<b id="clock"></b></div></header>')
 html=html.replace('<section>', '<div id="columns"><div id="station"><section>')
 html=html.replace('<footer>', '</div>'+template('schedule.html')+'</div><footer>')
-html=html.replace('Локальний монітор','OK · оновити　Назад · вийти')
+html=html.replace('<span>Локальний монітор</span>','<span>OK · оновити　Назад · вийти</span><span id="graphKeys">↑ Наблизити графік</span>')
 html=html.replace('</script>',template('schedule.js')+"""
 document.addEventListener('keydown',function(e){
   if(e.keyCode===10009){e.preventDefault(); tizen.application.getCurrentApplication().exit()}
-  if(e.keyCode===13){poll();schedule.refresh()}
+  if(e.keyCode===13){poll();schedule.refresh();powerHistory.refresh()}
+  if(e.keyCode>=37 && e.keyCode<=40){e.preventDefault();powerHistory.navigate(e.keyCode)}
 });
 document.addEventListener('visibilitychange',function(){
   if(!document.hidden) schedule.refresh()
 });
+powerHistory.refresh();
 </script>""")
 (dest/'index.html').write_text(html,'utf8')
 print('TV project prepared (unsigned):',dest)

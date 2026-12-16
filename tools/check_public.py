@@ -13,6 +13,7 @@ FILES = set("""
 LICENSE
 README.md
 README.uk.md
+docs/images/power-history.png
 docs/images/power-outage.png
 docs/images/power-restored.png
 docs/images/tv-dashboard.png
@@ -30,6 +31,7 @@ build.ps1
 platformio.ini
 requirements.lock
 src/demand.h
+src/history.h
 src/icon.h
 src/main.cpp
 src/ota.cpp
@@ -39,8 +41,10 @@ src/protocol.h
 tests/Cards.cs
 tests/Cards.csproj
 tests/grid.cpp
+tests/history.cpp
 tests/ota.py
 tests/page.cjs
+tests/power.cjs
 tests/protocol.cpp
 tests/reception.cjs
 tests/schedule.cjs
@@ -57,15 +61,17 @@ tv/build.ps1
 tv/config.xml.in
 tv/dashboard.css.in
 tv/icon.png
+tv/power.js.in
 tv/prepare.py
 tv/reception.js.in
 tv/schedule.html.in
 tv/schedule.js.in
 """.split())
 ASSETS = {
+    "docs/images/power-history.png": "89f8cc8a5065afd0e6c25b2138147bd263488402eacb4b072c6f2e7095773a7d",
     "docs/images/power-outage.png": "3a47254556e8ddac9aed0e717abbae5506335cd06df414677aa9428322c2a5fc",
     "docs/images/power-restored.png": "42f67fbf2b416cc6ed8a73c0b2c4e953884b17a7c105487812e8e5066810e9fb",
-    "docs/images/tv-dashboard.png": "d815d13e238ee306ea7dca4c3f23408b42e83a9e72ad212aefc719868ab7a63d",
+    "docs/images/tv-dashboard.png": "4cbc38adc275fc21b7a8385bdac5500d935083014cd4341818b5a0feab7bd22b",
     "tv/icon.png": "ded7f919efdd3e20f5db8ca6405761999d01b8236864e58d07ed0e22cbf641aa",
     "src/icon.h": "40169646447a07aa21c588b016cbade3281068d7f8a7e875913db341d50d26b7",
 }

@@ -1,13 +1,23 @@
-<aside id="schedule">
-  <div class="row"><div class="location">Чернівці <span>·</span> Група SCHEDULE_GROUP</div><b id="clock"></b></div>
-  <h1>Графік відключень</h1>
-  <div id="summary">Завантаження графіка…</div>
-  <div id="today" class="day"></div>
-  <div id="tomorrow" class="day"></div>
-  <div class="key">
-    <span><em class="on"></em>Є світло</span>
-    <span><em class="off"></em>Відключення</span>
-    <span><em class="maybe"></em>Можливе заживлення</span>
-  </div>
-  <div class="row source"><span>Чернівціобленерго</span><span id="checked"></span></div>
-</aside>
+<div id="charts">
+  <aside id="schedule">
+    <div class="row">
+      <h1>Графік відключень</h1>
+      <div class="location">Чернівці <span>·</span> Група SCHEDULE_GROUP</div>
+    </div>
+    <div id="summary">Завантаження графіка…</div>
+    <div id="today" class="day"></div>
+    <div id="tomorrow" class="day" hidden></div>
+    <div id="checked"></div>
+  </aside>
+  <aside id="power">
+    <div class="row">
+      <h2>Споживання <small id="windowLabel">24 год</small></h2>
+      <div class="peak"><b id="peakPower"></b><span id="peakTime"></span></div>
+    </div>
+    <div class="plot">
+      <canvas id="powerPlot" role="img" aria-label="Максимальна вихідна потужність за кожну хвилину"></canvas>
+      <span id="graphHint">Очікування даних</span>
+    </div>
+    <div class="axis" id="minutes"><span id="tick0"></span><span id="tick1"></span><span id="tick2"></span><span id="tick3"></span><span id="tick4"></span></div>
+  </aside>
+</div>

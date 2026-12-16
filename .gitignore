@@ -14,6 +14,7 @@
 !/docs/
 !/docs/images/
 !/README.uk.md
+!/docs/images/power-history.png
 !/docs/images/power-outage.png
 !/docs/images/power-restored.png
 !/docs/images/tv-dashboard.png
@@ -31,6 +32,7 @@
 !/platformio.ini
 !/requirements.lock
 !/src/demand.h
+!/src/history.h
 !/src/icon.h
 !/src/main.cpp
 !/src/ota.cpp
@@ -40,8 +42,10 @@
 !/tests/Cards.cs
 !/tests/Cards.csproj
 !/tests/grid.cpp
+!/tests/history.cpp
 !/tests/ota.py
 !/tests/page.cjs
+!/tests/power.cjs
 !/tests/protocol.cpp
 !/tests/reception.cjs
 !/tests/schedule.cjs
@@ -58,6 +62,7 @@
 !/tv/config.xml.in
 !/tv/dashboard.css.in
 !/tv/icon.png
+!/tv/power.js.in
 !/tv/prepare.py
 !/tv/reception.js.in
 !/tv/schedule.html.in

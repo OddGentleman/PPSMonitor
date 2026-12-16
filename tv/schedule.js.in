@@ -47,12 +47,10 @@ var schedule=(function(){
   function draw(id,date,min){
     var card=el(id),data=saved[date],today=id==='today';
     card.textContent='';
+    card.hidden=!data;
+    if(!data) return;
     var head=add(card,'div','row'),name=add(head,'div','');
     add(name,'strong','',today?'Сьогодні':'Завтра');add(name,'small','',date.slice(0,5));
-    if(!data){
-      add(card,'div','empty',busy?'Завантаження…':(!today && missing?'Ще не опубліковано':'Графік недоступний'));
-      return;
-    }
     var list=add(head,'div','periods'),bar=add(card,'div','bar'),axis=add(card,'div','axis');
     var current,next;
     spans(data.cells).forEach(function(r){
@@ -64,6 +62,7 @@ var schedule=(function(){
       }
       add(bar,'div',({o:'off',u:'on',s:'maybe'})[r.type]).style.width=((r.b-r.a)/14.4)+'%';
     });
+    if(list.childNodes.length>6) list.textContent=list.childNodes.length+' відключень';
     if(!list.childNodes.length) add(list,'small','','Без планових відключень');
     for(var h=0;h<=24;h+=3) add(axis,'span','',pad(h));
     if(today){
@@ -84,6 +83,7 @@ var schedule=(function(){
     el('checked').className=failed?'cached':'';
     put('checked',failed?(data?'Збережено о '+data.fetched+' · без оновлення':'Не вдалося оновити'):
         checked?(data && data.updated?'Графік на '+data.updated+' · ':'')+'Перевірено о '+checked:'Оновлення…');
+    powerHistory.resize();
   }
   function request(url,done){
     var x=new XMLHttpRequest(),ended=false;
