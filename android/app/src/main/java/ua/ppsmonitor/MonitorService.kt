@@ -57,18 +57,41 @@ class MonitorService : Service(), Station.GridListener {
         handler.post(poll)
     }
 
-    private fun foreground() {
+    private var shownLine = ""
+    private var shownAt = 0L
+
+    /**
+     * The monitoring notification in one short line: the last known charge, grid power by the
+     * schedule and the update interval, e.g. "🔋 73% · ⚡ ON · 🔄 5 хв". Its time is the last reading.
+     */
+    private fun statusLine(): String {
+        val soc = state().getInt("soc", -1)
+        val parts = mutableListOf("🔋 " + if (soc >= 0) "$soc%" else "—")
+        OutageSchedule.outageNow(this)?.let { parts += "⚡ " + if (it) "OFF" else "ON" }
         val minutes = Settings(this).updateMinutes
-        val notification = Notification.Builder(this, CHANNEL_SERVICE)
+        parts += "🔄 " + if (minutes <= 0) getString(R.string.service_live) else getString(R.string.service_every, minutes)
+        return parts.joinToString(" · ")
+    }
+
+    private fun serviceNotification(line: String): Notification {
+        val at = state().getLong("socAt", 0)
+        return Notification.Builder(this, CHANNEL_SERVICE)
             .setSmallIcon(R.drawable.ic_stat)
-            .setContentTitle(getString(R.string.service_title))
-            .setContentText(if (minutes <= 0) getString(R.string.service_text_live) else getString(R.string.service_text_every, minutes))
+            .setContentTitle(line)
+            .setShowWhen(at > 0)
+            .setWhen(if (at > 0) at else System.currentTimeMillis())
+            .setOnlyAlertOnce(true)
             .setContentIntent(openApp(this))
             .setOngoing(true)
             .addAction(Notification.Action.Builder(null, getString(R.string.action_pause), PendingIntent.getService(
                 this, 3, Intent(this, MonitorService::class.java).setAction(ACTION_PAUSE),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)).build())
             .build()
+    }
+
+    private fun foreground() {
+        shownLine = statusLine()
+        val notification = serviceNotification(shownLine)
         if (Build.VERSION.SDK_INT >= 29) startForeground(1, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
         else startForeground(1, notification)
     }
@@ -148,12 +171,21 @@ class MonitorService : Service(), Station.GridListener {
             lastFresh = now
             if (linkLost) { linkLost = false; cancel(ID_LINK) }
             battery(s, status!!)
+            state().edit().putInt("soc", Math.round(status.optDouble("battery")).toInt())
+                .putLong("socAt", System.currentTimeMillis()).apply()
         } else if (s.linkAlert && !linkLost && now - lastFresh > Alerts.linkGraceMs(s.updateMinutes)) {
             linkLost = true
             notify(ID_LINK, CHANNEL_LINK, getString(R.string.alert_link_lost),
                 getString(R.string.alert_link_lost_text, Format.duration(((now - lastFresh) / 60000).toInt())))
         }
         if (s.scheduleOn) schedule(s, status)
+        val line = statusLine()
+        // Redraw on a change, and at most once a minute to move the time of the latest reading.
+        if (line != shownLine || (fresh(status) && now - shownAt >= 60000)) {
+            shownLine = line
+            shownAt = now
+            try { getSystemService(NotificationManager::class.java).notify(1, serviceNotification(line)) } catch (_: SecurityException) {}
+        }
     }
 
     private fun battery(s: Settings, status: JSONObject) {

@@ -62,7 +62,7 @@ The settings open on first launch. Later, tap **Settings** on a phone, or press 
 
 ## Alerts
 
-With background monitoring on, a small service keeps running, even after a reboot. It reads the ESP32, or the station over Bluetooth. Android shows a persistent notification while the service runs. It can announce:
+With background monitoring on, a small service keeps running, even after a reboot. It reads the ESP32, or the station over Bluetooth. Android shows a persistent notification while the service runs, for example **🔋 73% · ⚡ ON · 🔄 5 хв**: the last charge, grid power by the schedule (**ON** or **OFF**) and the update interval. Its time is the last reading. It can announce:
 
 - **Grid power lost or restored**, always.
 - **Low battery:** each level you enter, such as `30, 15, 5`, once on the way down. A level repeats only after the charge rises 5 % above it.

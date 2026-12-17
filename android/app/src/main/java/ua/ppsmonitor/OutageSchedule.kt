@@ -158,6 +158,12 @@ object OutageSchedule {
         return JSONArray(cached(context).values.map { it.json(group) }).toString()
     }
 
+    /** Whether a planned outage is on now; null without today's schedule. */
+    fun outageNow(context: Context, now: Long = System.currentTimeMillis()): Boolean? {
+        val day = cached(context)[dateOf(0, now)] ?: return null
+        return day.off.any { now >= at(0, it.first, now) && now < at(0, it.last + 1, now) }
+    }
+
     /** The next planned outage that starts after [now], today or tomorrow: start and end in epoch ms. */
     fun nextOutage(context: Context, now: Long = System.currentTimeMillis()): Pair<Long, Long>? {
         val days = cached(context)

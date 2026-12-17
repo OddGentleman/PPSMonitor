@@ -69,9 +69,8 @@
     <string name="channel_battery">Низький заряд станції</string>
     <string name="channel_schedule">Графік відключень</string>
     <string name="channel_link">Зв’язок зі станцією</string>
-    <string name="service_title">Стежу за світлом</string>
-    <string name="service_text_live">Постійний зв’язок зі станцією</string>
-    <string name="service_text_every">Оновлення кожні %1$d хв</string>
+    <string name="service_live">5 с</string>
+    <string name="service_every">%1$d хв</string>
     <string name="alert_battery">Заряд станції %1$d %%</string>
     <string name="alert_battery_text">Нижче %2$d %%</string>
     <string name="alert_link_lost">Немає зв’язку зі станцією</string>
