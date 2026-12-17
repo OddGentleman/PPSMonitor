@@ -20,6 +20,8 @@ See how long your **BLUETTI** power station can keep the lights on. Watch the ba
   - Tomorrow's schedule published, or the schedule changed.
   - Lost connection to the station.
 - **Background updates (Android):** a continuous link, or a reading every 5, 10 or 15 minutes while the phone sleeps.
+- **Status at a glance (Android):** a persistent notification such as **🔋 73% · ⚡ ON · 🔄 5 хв** with the last charge, grid power by the schedule and the update interval.
+- **Turn off until next launch (Android):** one tap stops all monitoring, Bluetooth and alarms, even across reboots, until you open the app again.
 - **Phone or TV:** one Android APK detects whether it runs on a phone or a TV and switches between a touch layout and a remote-control layout.
 - **Read only:** the app never switches outputs or changes station settings.
 
@@ -57,11 +59,100 @@ The device needs Android 8 or later. To build the app you need Windows with Powe
 > [!TIP]
 > Some phones (Xiaomi, Samsung, Huawei and others) stop background apps on their own. In the phone's battery settings, set the app to *Unrestricted* so updates continue while the phone is locked.
 
+See [Using the Android app](#using-the-android-app) for what each screen, setting and notification does.
+
 ### Samsung TV and ESP32
 
 1. Set up the ESP32 with the [ESP32 guide](docs/installation.md).
 2. Run `.\install.ps1`, choose **2 · Samsung TV**, and enter the ESP32 address and your outage queue (press Enter for `4.2`).
 3. Sign and install the app as described in the [Samsung TV guide](docs/samsung-tv.md). For alerts over video, see [TV notifications](docs/notifications.md).
+
+## Using the Android app
+
+The interface is in Ukrainian; English translations are in parentheses.
+
+### Dashboard
+
+- **Battery, runtime, input and output** at the top. *Час роботи* (runtime) shows **—** when there is no load to estimate from.
+- **Connection badge** at the top right: *На зв’язку* (connected), *Затримка даних* (data delayed, 5 s or more) or *Зв’язок втрачено* (connection lost, 15 s). The caption *Оновлено N с тому* (updated N s ago) appears only when readings are late; fresh data needs no caption.
+- **Outage schedule:** the current status, such as *Наступне відключення о 14:30* (next outage at 14:30), today's periods on a 24-hour bar and tomorrow once published. Without a connection the last saved schedule stays visible.
+- **Power history:** the last 24 hours of peak output per minute.
+- The page keeps clear of the status bar, the navigation bar and the camera cutout. On a TV it fills the screen.
+
+| TV remote | Phone | Action |
+| --- | --- | --- |
+| **OK** | **Оновити** (Refresh) | Refresh readings, schedule and history |
+| **↑ / ↓** | **+ / −** | Zoom the power chart in or out |
+| **← / →** | **‹ / ›** | Move back or forward when zoomed in |
+| **Menu**, or hold **OK** | **Налаштування** (Settings) | Open the settings |
+| **Back** | Back | Exit |
+
+While the app is open it reads the station every second. When you leave it, readings stop unless background monitoring is on.
+
+### Settings
+
+| Setting | What it does |
+| --- | --- |
+| **Інтерфейс** (Layout) | *Автоматично* (auto), *Телефон* (phone) or *Телевізор* (TV) layout |
+| **Джерело даних** (Data source) | *ESP32, інакше Bluetooth* (ESP32, else Bluetooth), *Лише ESP32* (ESP32 only) or *Лише Bluetooth* (Bluetooth only) |
+| **Адреса ESP32** (ESP32 address) | The ESP32's LAN address. Hidden when the source is Bluetooth only; a saved address is kept. |
+| **Станція BLUETTI через Bluetooth** | **Знайти станцію** (Find station) scans for 12 s; **Забути станцію** (Forget station) clears it |
+| **Черга відключень** (Outage queue) | Ivano-Frankivsk queue such as `4.2`; empty hides the schedule |
+| **Стежити у фоні та сповіщати** (Monitor in background and notify) | Starts the background service and the notifications below. Grid lost and restored alerts are always on. |
+| **Низький заряд станції, %** (Low battery) | Levels such as `30, 15, 5`; empty turns these alerts off |
+| **Нагадування перед відключенням** (Outage reminder) | Off, 15 min, 30 min or 1 hour before a planned outage |
+| **Новий графік на завтра або зміни в графіку** | Alert when tomorrow's schedule is published or the schedule changes |
+| **Втрачено зв’язок зі станцією** | Alert when no reading arrives for 3 minutes, or for two missed periodic updates |
+| **Оновлення даних у фоні** (Background updates) | *Постійно* (continuous, every 5 s) or every *5, 10, 15 хв* (minutes) |
+| **Не обмежувати роботу у фоні** | Asks Android to exempt the app from battery optimisation |
+| **Дозволити точні будильники** | Shown when needed: keeps periodic updates on time in deep sleep |
+| **Дозволити показ поверх відео** (TV only) | Lets the alert card appear over other apps |
+| **Тестове сповіщення** (Test notification) | Shows a sample alert |
+| **Вимкнути до наступного запуску** | See [Turn off until next launch](#turn-off-until-next-launch) |
+| **Зберегти** (Save) | Saves and applies the settings |
+
+The settings open without focusing a text field, so the keyboard appears only when you tap a field.
+
+### Persistent notification
+
+While background monitoring runs, Android shows one short line:
+
+**🔋 73% · ⚡ ON · 🔄 5 хв** `12:23`
+
+- **🔋** the charge from the last successful reading, or **—** before the first one.
+- **⚡ ON / OFF** grid power by the outage schedule right now. Hidden when today's schedule is not loaded.
+- **🔄** the update interval: **5 с** (5 s) in continuous mode, or **5 / 10 / 15 хв**.
+- The time is the last reading. Tap the notification to open the app. Its button turns the app off until next launch.
+
+### Notifications
+
+| Notification | When |
+| --- | --- |
+| *Світла нема* / *Світло є* (grid lost / restored) | Two readings 2 s apart agree on the new state. A lost connection never counts as an outage. On Android TV, a card appears over video if allowed. |
+| *Заряд станції N %* (low battery) | Once per level on the way down; again only after the charge rises 5 % above that level |
+| *Відключення за N хв* (outage in N min) | Before a planned outage, with the charge and estimated runtime. Uses its own alarm, so it is on time in any update mode. |
+| *Графік на завтра* / *Графік змінено* | Tomorrow's schedule published, or today's or tomorrow's changed |
+| *Немає зв’язку зі станцією* | No fresh reading for the grace period; it clears itself when data returns |
+
+### Background updates
+
+| Mode | Station readings | Outage schedule | Battery use |
+| --- | --- | --- | --- |
+| **Постійно** (continuous) | Every 5 s, the phone stays awake | At most every 15 min | Highest |
+| **5 / 10 / 15 хв** | One reading per interval; the phone sleeps in between | At most every 15 min | Low |
+
+Without exact alarms, Android may stretch a 5-minute interval to about 10 minutes in deep sleep. Monitoring resumes after a reboot.
+
+### Turn off until next launch
+
+When there are no outages, tap **Вимкнути до наступного запуску** (*Turn off until next launch*) on the persistent notification or in the settings. This stops:
+
+- the background service and its notification;
+- the Bluetooth link to the station;
+- periodic updates, reminders and all other alerts;
+- the automatic start after a reboot.
+
+Open the app from its icon to turn everything on again. All settings are kept.
 
 ## Change the outage queue
 
