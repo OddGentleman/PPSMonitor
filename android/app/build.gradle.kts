@@ -1,13 +1,6 @@
-import java.util.Properties
-
 plugins {
     id("com.android.application")
 }
-
-// Release signing: build.ps1 -Release creates a key outside the repository and passes its
-// properties file here. Without it, release builds fall back to the debug key.
-val releaseSigning = System.getenv("PPSMONITOR_SIGNING")?.let { file(it) }?.takeIf { it.isFile }
-    ?.let { f -> Properties().apply { f.inputStream().use { load(it) } } }
 
 android {
     namespace = "ua.ppsmonitor"
@@ -28,20 +21,12 @@ android {
         buildConfig = true
     }
 
-    signingConfigs {
-        if (releaseSigning != null) create("release") {
-            storeFile = file(releaseSigning.getProperty("storeFile"))
-            storePassword = releaseSigning.getProperty("storePassword")
-            keyAlias = releaseSigning.getProperty("keyAlias")
-            keyPassword = releaseSigning.getProperty("keyPassword")
-        }
-    }
-
     buildTypes {
         release {
             isMinifyEnabled = false
-            // Keep the same key for every release, or Android refuses to install an update.
-            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
+            // Sideloaded APK: signed with this computer's Android debug key. Keep using the same
+            // computer for updates, or Android refuses to install over the old version.
+            signingConfig = signingConfigs.getByName("debug")
         }
     }
 
