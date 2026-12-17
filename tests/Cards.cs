@@ -5,8 +5,9 @@ using System.Threading;
 using System.Threading.Tasks;
 class Cards {
     static void Test(bool ok,string name){if(!ok)throw new Exception(name);}
-    static string Row(string cells,string date="15.12.2030"){
-        return "<div id='gsv_t'><b>"+date+"</b></div><div id='inf70'></div><div data-id='7' id='inf7'>"+cells+"</div>";
+    static System.Collections.Generic.List<ScheduleDay> Day(string periods,string date="15.12.2030"){
+        return OutageSchedule.Days("{\"current\":{\"queue\":4},\"schedule\":[{\"eventDate\":\""+date+"\",\"scheduleApprovedSince\":\"x\","+
+            "\"queues\":{\"4.1\":[{\"from\":\"00:00\",\"to\":\"24:00\"}],\"4.2\":["+periods+"]}}]}");
     }
     sealed class Responses : HttpMessageHandler {
         public int Count;
@@ -110,10 +111,11 @@ class Cards {
         Test(CardData.Make(2,44,power,plan,false).Left.Value=="Немає","idle runtime");
         Test(Reading.Parse(sample.Replace("240","5000"))==null && Reading.Parse("{}")==null,"stale");
         Test(CardData.Make(2,72,null,plan,false).Battery=="72 %" && CardData.Make(1,0,null,plan,false).Battery!="0 %","no wifi");
-        var cells=String.Concat(System.Linq.Enumerable.Repeat("<u>з</u>",48));
-        Test(OutageSchedule.Row(Row(cells),now)==new string('u',48),"valid");
-        Test(OutageSchedule.Row(Row(cells),now.AddDays(1))==null && OutageSchedule.Row(Row(cells+"<o>в</o>"),now)==null,"bad date/length");
-        Test(OutageSchedule.Row(Row(cells.Replace("з","в")),now)==null,"bad cells");
+        Test(OutageSchedule.Row(Day(""),now)==new string('u',48),"no outages");
+        var two=OutageSchedule.Row(Day("{\"from\":\"10:15\",\"to\":\"12:00\"},{\"to\":\"00:00\",\"from\":\"22:00\"}"),now);
+        Test(two==new string('u',20)+"oooo"+new string('u',20)+"oooo","periods, field order, midnight");
+        Test(OutageSchedule.Row(Day(""),now.AddDays(1))==null && OutageSchedule.Row(OutageSchedule.Days("[]"),now)==null,"bad date");
+        Test(OutageSchedule.Row(Day("{\"from\":\"10:00\",\"to\":\"25:00\"}"),now)==null && OutageSchedule.Days("<html>")==null,"bad times");
         var start=now.Date.AddHours(16).AddMinutes(35).AddSeconds(47);
         var target=OutageSchedule.Plan(start,new string('o',36)+new string('u',12),null);
         Test(target.At(start).Label=="Світло за графіком о 18:00" && target.At(start).Value=="через 1 год 25 хв","time to restoration");
@@ -136,5 +138,5 @@ class Cards {
 
 internal static class LocalConfig {
     public const string MonitorIP="192.0.2.42";
-    public const string Group="7";
+    public const string Group="4.2";
 }

@@ -1,4 +1,4 @@
-"""FossibotMonitor local updater. The signing key never leaves Windows DPAPI storage in plaintext on disk."""
+"""PPSMonitor local updater. The signing key never leaves Windows DPAPI storage in plaintext on disk."""
 import argparse
 import ctypes as ct
 from ctypes import wintypes as wt
@@ -16,7 +16,7 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 
 ROOT = Path(__file__).resolve().parents[1]
-KEY = Path(os.environ["LOCALAPPDATA"]) / "FossibotMonitorCommunity" / "keys" / "ota-p256.dpapi"
+KEY = Path(os.environ["LOCALAPPDATA"]) / "PPSMonitor" / "keys" / "ota-p256.dpapi"
 PUBLIC = KEY.with_name("ota_key.h")
 
 PORT = 3232
@@ -72,7 +72,7 @@ def receive(sock, count):
     return bytes(data)
 
 def descriptor(key, image):
-    match = re.search(rb'FossibotMonitor ([0-9]+\.[0-9]+\.[0-9]+) \| read-only \| ESP32', image)
+    match = re.search(rb'PPSMonitor ([0-9]+\.[0-9]+\.[0-9]+) \| read-only \| ESP32', image)
     if not match or not 4096 <= len(image) <= 0x140000 or image[0] != 0xe9 or pub(key) not in image:
         raise ValueError("Not this monitor's OTA image")
     if hashlib.sha256(image[:-32]).digest() != image[-32:]:

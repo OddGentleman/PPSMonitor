@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The ESP32 serves plain HTTP at an address the user enters, which domain rules cannot list.
+     The app contacts only that address and the HTTPS schedule; the WebView blocks other hosts. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

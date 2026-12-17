@@ -6,19 +6,19 @@ Start with the [ESP32 setup](installation.md). Use the **Alerts** firmware for h
 
 ## Build and sign the web app
 
-Set `TIZEN_STUDIO` to your Tizen Studio directory with the TV SDK installed. Reserve stable LAN addresses for the ESP32 and TV. The TV fetches the schedule online. Use your utility group number for both TV apps.
+Set `TIZEN_STUDIO` to your Tizen Studio directory with the TV SDK installed. Reserve stable LAN addresses for the ESP32 and TV. The TV fetches the Ivano-Frankivsk schedule online. Use the same outage queue, such as `4.2`, for both TV apps.
 
 Run from the repository root in PowerShell. The commands below build the app. To sign it as well, append `-Sign -Profile <profile>` to the last command using your Samsung profile name.
 
 ```powershell
 $esp = Read-Host "ESP32 IPv4"
-$group = [int](Read-Host "Outage group")
+$group = Read-Host "Outage queue, for example 4.2"
 .\tv\build.ps1 -MonitorIP $esp -Group $group
 ```
 
-Install the signed `.wgt` from `%LOCALAPPDATA%\FossibotMonitorCommunity\signed` with Tizen Studio. Pin FOSSiBOT to Home. Smart Hub can cache the tile preview. Open the app for live readings.
+Install the signed `.wgt` from `%LOCALAPPDATA%\PPSMonitor\signed` with Tizen Studio. Pin BLUETTI to Home. Smart Hub can cache the tile preview. Open the app for live readings.
 
-**OK** refreshes the dashboard. **Back** exits. The schedule uses green for grid power, red for planned outages and amber stripes for possible restoration.
+**OK** refreshes the dashboard. **Back** exits. The schedule uses green for grid power and red for planned outages.
 
 ## Power history
 

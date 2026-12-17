@@ -1,7 +1,7 @@
 
 var schedule=(function(){
-  var source='https://oblenergo.cv.ua/shutdowns/', key='cv-groupSCHEDULE_GROUP-v1';
-  var saved={}, day='', busy=false, failed=false, missing=false, checked='', generation=0;
+  var source='SCHEDULE_SOURCE', group='SCHEDULE_GROUP', key='if-queue-SCHEDULE_GROUP-v1';
+  var saved={}, day='', busy=false, failed=false, checked='', generation=0;
   function pad(n){return ('0'+n).slice(-2)}
   function stamp(d){return pad(d.getUTCDate())+'.'+pad(d.getUTCMonth()+1)+'.'+d.getUTCFullYear()}
   function hm(minutes){return pad(Math.floor(minutes/60))+':'+pad(minutes%60)}
@@ -16,26 +16,51 @@ var schedule=(function(){
     var t=Date.UTC(+v[2],+v[1]-1,+v[0]);
     return {today:stamp(new Date(t)),tomorrow:stamp(new Date(t+86400000)),minutes:(+v[3]%24)*60+(+v[4])}
   }
-  // Only read the configured group text. Never insert downloaded markup into the app.
-  function parse(html){
-    var header=html.match(/<div\b[^>]*\bid=["']gsv_t["'][^>]*>[\s\S]*?<b>\s*(\d{2}\.\d{2}\.\d{4})\s*<\/b>/i);
-    var group=html.match(/<div\b[^>]*\bid=["']infSCHEDULE_GROUP["'][^>]*>([\s\S]*?)<\/div>/i);
-    var update=html.match(/\bid=["']gsv_a["'][^>]*>[\s\S]{0,220}?<b>\s*(\d{2}:\d{2})\s*<\/b>/i);
-    if(!header || !group) return null;
-    var cells='', rest=group[1].toLowerCase().replace(/<([uos])>\s*(мз|з|в)\s*<\/\1>/g,function(_,tag,text){
-      cells+=({u:'з',o:'в',s:'мз'})[tag]===text?tag:'?';
-      return '';
-    });
-    if(rest.trim() || !/^[uos]{48}$/.test(cells)) return null;
-    return {date:header[1],cells:cells,updated:update?update[1]:''}
+  function minutes(t){
+    var m=/^(\d{1,2}):(\d{2})$/.exec(String(t).trim()),v;
+    if(!m) return null;
+    v=+m[1]*60+(+m[2]);
+    return +m[2]<60 && v<=1440?v:null
   }
-  function spans(cells){
-    var result=[],a=0,b;
-    while(a<cells.length){
-      b=a+1;
-      while(b<cells.length && cells[b]===cells[a]) b++;
-      result.push({a:a*30,b:b*30,type:cells[a]});a=b;
-    }
+  // Prykarpattiaoblenergo (be-svitlo.oe.if.ua), as read by svitlo.oe.if.ua: a list of days, or {schedule:[...]},
+  // each {eventDate:'DD.MM.YYYY',scheduleApprovedSince,queues:{'4.2':[{from:'HH:mm',to:'HH:mm'}]}}.
+  // An empty list is a day without outages. Only these fields are read; nothing downloaded is inserted as markup.
+  function parse(text){
+    var j,list,out={},found=false;
+    try{j=JSON.parse(text)}catch(e){return null}
+    list=Array.isArray(j)?j:j && Array.isArray(j.schedule)?j.schedule:null;
+    if(!list) return null;
+    list.forEach(function(d){
+      if(!d || !/^\d{2}\.\d{2}\.\d{4}$/.test(d.eventDate) || !d.queues || !Array.isArray(d.queues[group])) return;
+      var off=[],ok=true;
+      d.queues[group].forEach(function(r){
+        var a=minutes(r && r.from),b=minutes(r && r.to);
+        if(a===null || b===null || a>=1440){ok=false;return}
+        off.push([a,b<=a?1440:b]);  // 00:00 or a period running past midnight ends the day
+      });
+      if(!ok) return;
+      off.sort(function(x,y){return x[0]-y[0]});
+      var merged=[];
+      off.forEach(function(p){
+        var last=merged[merged.length-1];
+        if(last && p[0]<=last[1]) last[1]=Math.max(last[1],p[1]);else merged.push(p);
+      });
+      var up=String(d.scheduleApprovedSince||'').match(/\d{2}:\d{2}/g);
+      out[d.eventDate]={date:d.eventDate,off:merged,updated:up?up[up.length-1]:''};found=true;
+    });
+    return found?out:null
+  }
+  function valid(d){
+    return d && Array.isArray(d.off) && d.off.every(function(p){
+      return Array.isArray(p) && p.length===2 && p[0]>=0 && p[0]<p[1] && p[1]<=1440});
+  }
+  function spans(off){
+    var result=[],t=0;
+    off.forEach(function(p){
+      if(p[0]>t) result.push({a:t,b:p[0],type:'u'});
+      result.push({a:p[0],b:p[1],type:'o'});t=p[1];
+    });
+    if(t<1440) result.push({a:t,b:1440,type:'u'});
     return result
   }
   function add(parent,tag,cls,text){
@@ -53,14 +78,14 @@ var schedule=(function(){
     add(name,'strong','',today?'Сьогодні':'Завтра');add(name,'small','',date.slice(0,5));
     var list=add(head,'div','periods'),bar=add(card,'div','bar'),axis=add(card,'div','axis');
     var current,next;
-    spans(data.cells).forEach(function(r){
+    spans(data.off).forEach(function(r){
       var active=today && min>=r.a && min<r.b;
       if(active) current=r;
       if(r.type==='o'){
         add(list,'span',active?'active':'',hm(r.a)+'–'+hm(r.b));
         if(r.a>min && !next) next=r;
       }
-      add(bar,'div',({o:'off',u:'on',s:'maybe'})[r.type]).style.width=((r.b-r.a)/14.4)+'%';
+      add(bar,'div',r.type==='o'?'off':'on').style.width=((r.b-r.a)/14.4)+'%';
     });
     if(list.childNodes.length>6) list.textContent=list.childNodes.length+' відключень';
     if(!list.childNodes.length) add(list,'small','','Без планових відключень');
@@ -68,9 +93,8 @@ var schedule=(function(){
     if(today){
       add(bar,'i','').style.left=(min/14.4)+'%';
       var summary=el('summary');
-      summary.style.color=({o:'#ffaaa6',s:'#ffca62',u:'#80e9c5'})[current.type];
+      summary.style.color=current.type==='o'?'#ffaaa6':'#80e9c5';
       summary.textContent=current.type==='o'?'За графіком без світла до '+hm(current.b):
-        current.type==='s'?'Можливе заживлення до '+hm(current.b):
         next?'Наступне відключення о '+hm(next.a):'До кінця доби відключень не заплановано';
     }
   }
@@ -99,32 +123,29 @@ var schedule=(function(){
     var n=now();
     if(busy && day===n.today) return;
     var serial=++generation;
-    day=n.today;busy=true;missing=false;checked='';
+    day=n.today;busy=true;checked='';
     Object.keys(saved).forEach(function(k){if(k!==day && k!==n.tomorrow) delete saved[k]});
     failed=!!saved[day];
     paint();
-    request(source,function(a){
+    request(source,function(days){
       if(serial!==generation) return;
-      request(source+'?next',function(b){
-        if(serial!==generation) return;
-        busy=false;
-        var current=now();
-        if(day!==current.today){refresh();return}
-        checked=hm(current.minutes);
-        missing=!!b && b.date===day;
-        failed=!a || a.date!==day || !b || (!missing && b.date!==n.tomorrow);
-        if(a && a.date===day){a.fetched=checked;saved[day]=a}
-        if(b && b.date===n.tomorrow){b.fetched=checked;saved[b.date]=b}
-        if(missing) delete saved[n.tomorrow];
-        try{localStorage.setItem(key,JSON.stringify(saved))}catch(e){}
-        paint();
-      });
+      busy=false;
+      var current=now();
+      if(day!==current.today){refresh();return}
+      checked=hm(current.minutes);
+      var a=days && days[day],b=days && days[n.tomorrow];
+      failed=!a;
+      if(a){a.fetched=checked;saved[day]=a}
+      // Tomorrow appears once it is published; until then it stays hidden.
+      if(b){b.fetched=checked;saved[n.tomorrow]=b}else if(days) delete saved[n.tomorrow];
+      try{localStorage.setItem(key,JSON.stringify(saved))}catch(e){}
+      paint();
     });
   }
   try{
     var cache=JSON.parse(localStorage.getItem(key)||'{}');
     Object.keys(cache).forEach(function(k){
-      if(cache[k] && cache[k].date===k && /^[uos]{48}$/.test(cache[k].cells) &&
+      if(cache[k] && cache[k].date===k && valid(cache[k]) &&
          /^\d\d:\d\d$/.test(cache[k].fetched)) saved[k]=cache[k]
     });
   }catch(e){}

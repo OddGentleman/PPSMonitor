@@ -8,7 +8,7 @@ import socket
 import time
 
 from ipaddress import IPv4Address
-KEY=Path(os.environ['LOCALAPPDATA'])/'FossibotMonitorCommunity'/'keys'/'notify.local.bin'
+KEY=Path(os.environ['LOCALAPPDATA'])/'PPSMonitor'/'keys'/'notify.local.bin'
 
 def send(host,kind=0,timeout=4):
     key=KEY.read_bytes()

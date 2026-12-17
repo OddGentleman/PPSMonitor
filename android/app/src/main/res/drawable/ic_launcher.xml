@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Same battery-and-bolt mark as tv/icon.png. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="256" android:viewportHeight="256">
+    <path android:fillColor="#151F26" android:pathData="M0,0h256v256h-256z" />
+    <path android:fillColor="#6AE7AB" android:pathData="M36,78h172v100h-172z M47,89v78h150v-78z" android:fillType="evenOdd" />
+    <path android:fillColor="#6AE7AB" android:pathData="M208,109h12v38h-12z" />
+    <path android:fillColor="#6AE7AB" android:pathData="M132,99 L98,134 L124,134 L114,157 L150,120 L124,120 Z" />
+</vector>

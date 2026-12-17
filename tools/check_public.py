@@ -48,6 +48,7 @@ src/ota.cpp
 src/ota.h
 src/page.h
 src/protocol.h
+src/crypto.h
 tests/Cards.cs
 tests/Cards.csproj
 tests/grid.cpp
@@ -76,14 +77,52 @@ tv/prepare.py
 tv/reception.js.in
 tv/schedule.html.in
 tv/schedule.js.in
+install.ps1
+docs/android.md
+docs/android.uk.md
+docs/images/android-phone.png
+android/build.ps1
+android/phone.css.in
+android/settings.gradle.kts
+android/build.gradle.kts
+android/gradle.properties
+android/gradlew
+android/gradlew.bat
+android/gradle/wrapper/gradle-wrapper.jar
+android/gradle/wrapper/gradle-wrapper.properties
+android/app/build.gradle.kts
+android/app/src/main/AndroidManifest.xml
+android/app/src/main/java/ua/ppsmonitor/AlertOverlay.kt
+android/app/src/main/java/ua/ppsmonitor/BleStation.kt
+android/app/src/main/java/ua/ppsmonitor/Bluetti.kt
+android/app/src/main/java/ua/ppsmonitor/BootReceiver.kt
+android/app/src/main/java/ua/ppsmonitor/MainActivity.kt
+android/app/src/main/java/ua/ppsmonitor/MonitorService.kt
+android/app/src/main/java/ua/ppsmonitor/PowerHistory.kt
+android/app/src/main/java/ua/ppsmonitor/Settings.kt
+android/app/src/main/java/ua/ppsmonitor/SettingsActivity.kt
+android/app/src/main/java/ua/ppsmonitor/Station.kt
+android/app/src/main/res/drawable/banner.xml
+android/app/src/main/res/drawable/ic_launcher.xml
+android/app/src/main/res/drawable/ic_stat.xml
+android/app/src/main/res/values/strings.xml
+android/app/src/main/res/xml/network_security.xml
+android/app/src/test/java/ua/ppsmonitor/BluettiTest.kt
+android/app/src/main/java/ua/ppsmonitor/BluettiCrypto.kt
+android/app/src/test/java/ua/ppsmonitor/BluettiCryptoTest.kt
+android/app/src/main/java/ua/ppsmonitor/Alerts.kt
+android/app/src/main/java/ua/ppsmonitor/OutageSchedule.kt
+android/app/src/test/java/ua/ppsmonitor/AlertsTest.kt
 """.split())
 ASSETS = {
     "docs/images/power-history.png": "89f8cc8a5065afd0e6c25b2138147bd263488402eacb4b072c6f2e7095773a7d",
     "docs/images/power-outage.png": "3a47254556e8ddac9aed0e717abbae5506335cd06df414677aa9428322c2a5fc",
     "docs/images/power-restored.png": "42f67fbf2b416cc6ed8a73c0b2c4e953884b17a7c105487812e8e5066810e9fb",
-    "docs/images/tv-dashboard.png": "4cbc38adc275fc21b7a8385bdac5500d935083014cd4341818b5a0feab7bd22b",
+    "docs/images/tv-dashboard.png": "64575bb2786d2315611cc930583d05728d2eca8093347354c0f040420390e15f",
     "tv/icon.png": "ded7f919efdd3e20f5db8ca6405761999d01b8236864e58d07ed0e22cbf641aa",
     "src/icon.h": "40169646447a07aa21c588b016cbade3281068d7f8a7e875913db341d50d26b7",
+    "docs/images/android-phone.png": "044498f6a355bc4de4bfb14e09bdd8ce834f13d3db9f33888d87fcf47da4d141",
+    "android/gradle/wrapper/gradle-wrapper.jar": "621008afc4f5d59357fcf06ffa644dd5aade5e091bdc363742710445f73cdaf8",
 }
 RULES = {
     "user path": r"(?i)(?:[a-z]:[\\/]+(?:users|documents and settings)[\\/]|/(?:home|Users)/[^\s/]+/|LAPTOP-[a-z0-9]{5,})",
@@ -115,7 +154,8 @@ def issues(name, raw):
         for label,pattern in RULES.items():
             if label=="opaque value" and (line.strip() in {
                     '"'+p+'": "'+h+'",' for p,h in ASSETS.items()
-            } or re.fullmatch(r'\s*var row="[uos]{48}";',line)):
+            } or line.strip() in FILES or line.strip().removeprefix("!/") in FILES
+              or re.fullmatch(r'\s*var row="[uos]{48}";',line)):
                 continue
             if re.search(pattern,line):
                 yield f"{n}: {label}"

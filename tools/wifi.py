@@ -4,7 +4,7 @@ from usb import open_board
 import time
 
 root=tk.Tk()
-root.title("FossibotMonitor · ESP32")
+root.title("PPSMonitor · ESP32")
 root.resizable(False,False)
 frame=ttk.Frame(root,padding=22)
 frame.grid()
@@ -43,7 +43,7 @@ def save(*_):
                     return
             raise RuntimeError()
     except Exception:
-        info.config(text="Не бачу FossibotMonitor через USB. Повторіть спробу.")
+        info.config(text="Не бачу PPSMonitor через USB. Повторіть спробу.")
 ttk.Button(frame,text="Передати на ESP32",command=save).grid(sticky="ew",pady=6)
 root.bind("<Return>",save)
 root.attributes("-topmost", True)

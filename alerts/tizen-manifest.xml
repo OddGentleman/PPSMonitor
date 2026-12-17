@@ -2,7 +2,7 @@
 <manifest xmlns="http://tizen.org/ns/packages" api-version="5.0" package="FmAlert360" version="0.3.0">
   <profile name="tv" />
   <ui-application appid="FmAlert360.Notice" exec="FossibotAlerts.dll" type="dotnet" multiple="false" taskmanage="false" nodisplay="true" launch_mode="single">
-    <label>FOSSiBOT Alerts</label>
+    <label>BLUETTI Alerts</label>
     <icon>FossibotAlerts.png</icon>
     <background-category value="background-network" />
   </ui-application>

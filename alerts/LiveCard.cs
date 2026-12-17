@@ -18,7 +18,7 @@ internal sealed class LiveCard
     readonly Stopwatch clock=Stopwatch.StartNew();
     readonly CancellationTokenSource stop=new CancellationTokenSource();
     const string StatusUrl="http://"+LocalConfig.MonitorIP+"/status";
-    const string HoursUrl="https://oblenergo.cv.ua/shutdowns/";
+    const string HoursUrl="https://be-svitlo.oe.if.ua/schedule-by-queue?queue="+LocalConfig.Group;
     public readonly int Kind, Percent;
     public volatile Reading Sample;
     public volatile GridPlan Plan=new GridPlan(new TimeColumn("Графік","Перевіряємо…"));
@@ -91,18 +91,11 @@ internal sealed class LiveCard
         try {
             var now=OutageSchedule.Now();
             using(var http=Client(4)){
-                var today=OutageSchedule.Row(await http.GetStringAsync(HoursUrl).ConfigureAwait(false),now);
-                string tomorrow=null;
-                bool unpublished=false;
-                bool needNext=Restored ? NextOutage.NeedsTomorrow(now,today) :
-                    today!=null && today.Substring(now.Hour*2+now.Minute/30).Trim('o').Length==0;
-                if(needNext && !Closed){
-                    try {
-                        var html=await http.GetStringAsync(HoursUrl+"?next").ConfigureAwait(false);
-                        tomorrow=OutageSchedule.Row(html,now.AddDays(1));
-                        unpublished=tomorrow==null && OutageSchedule.Row(html,now)!=null;
-                    }catch(Exception){ }
-                }
+                // One answer carries today and, once published, tomorrow.
+                var days=OutageSchedule.Days(await http.GetStringAsync(HoursUrl).ConfigureAwait(false));
+                var today=OutageSchedule.Row(days,now);
+                var tomorrow=OutageSchedule.Row(days,now.AddDays(1));
+                bool unpublished=tomorrow==null && today!=null;
                 if(Restored) Next=NextOutage.Find(now,today,tomorrow,unpublished);
                 else Plan=OutageSchedule.Plan(now,today,tomorrow);
                 Schedule=today==null ? "unavailable" : "verified";

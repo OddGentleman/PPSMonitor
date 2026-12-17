@@ -28,4 +28,4 @@ For the base firmware, remove `--alerts` before running this command.
 
 When the board reconnects, run the status command again to verify the version.
 
-Keep the original keys in `%LOCALAPPDATA%\FossibotMonitorCommunity\keys`. Windows DPAPI protects the OTA signing key. Keep firmware binaries, TV packages, backups, certificates and serial logs private. They can contain secrets or device addresses.
+Keep the original keys in `%LOCALAPPDATA%\PPSMonitor\keys`. Windows DPAPI protects the OTA signing key. Keep firmware binaries, TV packages, backups, certificates and serial logs private. They can contain secrets or device addresses.

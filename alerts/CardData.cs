@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Runtime.Serialization;
@@ -61,7 +62,7 @@ internal sealed class CardData
         bool test=kind==1, outage=kind==2 || (test && d?.grid_present==false);
         bool restored=kind==3 || kind==LiveCard.RestoredTest;
         var card=new CardData {
-            Title=test ? "Стан станції F3600 Pro" :
+            Title=test ? "Стан станції BLUETTI" :
                 (outage ? "Світла нема" : "Світло є"),
             Battery=test || kind==LiveCard.RestoredTest ? "—" : percent+" %", Watts="—",
             Grid=outage ? schedule ?? OutageSchedule.Missing : null
@@ -170,7 +171,18 @@ internal sealed class GridPlan
     }
 }
 
-// Use only the dated configured group row. No HTML from the provider is rendered.
+// Prykarpattiaoblenergo (be-svitlo.oe.if.ua): days with outage periods per queue. Only these fields are read.
+[DataContract] internal sealed class ScheduleReply { [DataMember(Name="schedule")] public List<ScheduleDay> Days {get;set;} }
+[DataContract] internal sealed class ScheduleDay {
+    [DataMember(Name="eventDate")] public string Date {get;set;}
+    [DataMember(Name="queues")] public Dictionary<string,List<SchedulePeriod>> Queues {get;set;}
+}
+[DataContract] internal sealed class SchedulePeriod {
+    [DataMember(Name="from")] public string From {get;set;}
+    [DataMember(Name="to")] public string To {get;set;}
+}
+
+// Use only the dated configured queue. Nothing from the provider is rendered as markup.
 internal static class OutageSchedule
 {
     static readonly TimeZoneInfo Kyiv=FindZone();
@@ -186,21 +198,42 @@ internal static class OutageSchedule
     public static TimeSpan Until(DateTime now,DateTime end) =>
         end-now+Kyiv.GetUtcOffset(now)-Kyiv.GetUtcOffset(end);
 
-    public static string Row(string html,DateTime day)
+    static int? Minutes(string hm){
+        var m=Regex.Match(hm??"",@"^\s*(\d{1,2}):(\d{2})\s*$");
+        if(!m.Success) return null;
+        int min=int.Parse(m.Groups[2].Value,CultureInfo.InvariantCulture), v=int.Parse(m.Groups[1].Value,CultureInfo.InvariantCulture)*60+min;
+        return min<60 && v<=1440 ? v : (int?)null;
+    }
+    public static List<ScheduleDay> Days(string json){
+        if(String.IsNullOrEmpty(json) || json.Length>524288) return null;
+        var settings=new DataContractJsonSerializerSettings{UseSimpleDictionaryFormat=true};
+        try {
+            using(var input=new MemoryStream(Encoding.UTF8.GetBytes(json))){
+                string t=json.TrimStart();
+                if(t.StartsWith("[")) return (List<ScheduleDay>)new DataContractJsonSerializer(typeof(List<ScheduleDay>),settings).ReadObject(input);
+                if(t.StartsWith("{")) return ((ScheduleReply)new DataContractJsonSerializer(typeof(ScheduleReply),settings).ReadObject(input)).Days;
+            }
+        }catch(Exception){ }
+        return null;
+    }
+    // The configured queue on that day as 48 half-hour cells: o if any planned outage touches the half hour.
+    public static string Row(List<ScheduleDay> days,DateTime day)
     {
-        if(String.IsNullOrEmpty(html) || html.Length>524288) return null;
-        var date=Regex.Match(html,@"<div\b[^>]*\bid=['""]gsv_t['""][^>]*>[\s\S]{0,600}?<b>\s*(\d\d\.\d\d\.\d{4})\s*</b>",RegexOptions.IgnoreCase);
-        if(!date.Success || date.Groups[1].Value!=day.ToString("dd.MM.yyyy",CultureInfo.InvariantCulture))return null;
-        var row=Regex.Match(html,@"<div\b[^>]*\bid=['""]inf"+LocalConfig.Group+@"['""][^>]*>([\s\S]*?)</div>",RegexOptions.IgnoreCase);
-        if(!row.Success || row.Groups[1].Length>4096)return null;
-        var cells=new StringBuilder();
-        var rest=Regex.Replace(row.Groups[1].Value.ToLowerInvariant(),@"<([uos])>\s*(мз|в|з)\s*</\1>", m=>{
-            char tag=m.Groups[1].Value[0];
-            string expected=tag=='o' ? "в" : tag=='s' ? "мз" : "з";
-            cells.Append(m.Groups[2].Value==expected ? tag : '?');
-            return "";
-        });
-        return cells.Length==48 && rest.Trim()=="" && !cells.ToString().Contains("?") ? cells.ToString() : null;
+        if(days==null) return null;
+        string date=day.ToString("dd.MM.yyyy",CultureInfo.InvariantCulture);
+        foreach(var d in days){
+            List<SchedulePeriod> list=null;
+            if(d==null || d.Date!=date || d.Queues==null || !d.Queues.TryGetValue(LocalConfig.Group,out list) || list==null) continue;
+            var cells=new string('u',48).ToCharArray();
+            foreach(var p in list){
+                int? a=Minutes(p?.From), b=Minutes(p?.To);
+                if(a==null || b==null || a>=1440) return null;
+                int end=b<=a ? 1440 : b.Value;  // 00:00 or past midnight: until the end of the day
+                for(int i=a.Value/30;i*30<end;i++) cells[i]='o';
+            }
+            return new string(cells);
+        }
+        return null;
     }
     public static readonly TimeColumn Missing=new TimeColumn("Графік","Недоступний");
     public static readonly TimeColumn PossibleNow=new TimeColumn("Світло можливе","вже зараз");

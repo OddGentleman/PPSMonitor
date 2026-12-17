@@ -1,11 +1,9 @@
 // Generated TV page, simulated station and schedule. No connection to a device.
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {chromium}=require('playwright');
-const source='https://oblenergo.cv.ua/shutdowns/';
-function fixture(date,cells){
-  assert.equal(cells.length,48);
-  return '<div id="gsv_t"><b>'+date+'</b></div><div id="inf7">'+
-    [...cells].map(c=>'<'+c+'>'+({u:'з',o:'в',s:'мз'})[c]+'</'+c+'>').join('')+'</div>';
+const source='https://be-svitlo.oe.if.ua/schedule-by-queue?queue=4.2';
+function fixture(date,periods){
+  return {eventDate:date,queues:{'4.2':periods.map(([from,to])=>({from,to}))}};
 }
 (async()=>{
   const browser=await chromium.launch({headless:true,executablePath:process.env.TV_CHROME||undefined});
@@ -16,8 +14,8 @@ function fixture(date,cells){
     const t0=Date.parse('2030-12-15T14:35:05Z');
     await page.clock.install({time:new Date(t0-60000)});
     await page.clock.pauseAt(new Date(t0));
-    const day=fixture('15.12.2030','u'.repeat(15)+'oooos'+'u'.repeat(11)+'ooooo'+'u'.repeat(12));
-    const next=fixture('16.12.2030','u'.repeat(12)+'oooos'+'u'.repeat(17)+'oooooos'+'u'.repeat(7));
+    const day=fixture('15.12.2030',[['07:30','09:30'],['15:30','18:00']]);
+    const next=fixture('16.12.2030',[['06:00','08:00'],['17:00','20:00']]);
     const peaks=Array.from({length:1441},(_,m)=>{
       if(m>660&&m<693)return null;
       let w=0;
@@ -30,7 +28,7 @@ function fixture(date,cells){
       if(m===1440)w=270;
       return [w,m===1180?36567:2500]
     });
-    let tomorrow=day,mode='history',count=0;
+    let tomorrow=null,mode='history',count=0;
     await page.route('**/*',async route=>{
       const url=route.request().url();
       if(url.startsWith('file:'))return route.continue();
@@ -44,7 +42,7 @@ function fixture(date,cells){
       if(url.endsWith('/status'))return route.fulfill({headers,json:{connected:true,stale:false,battery:65,
         input_watts:0,output_watts:270,remaining_minutes:398,ac_input_watts:0,dc_input_watts:0,ac_enabled:true,
         last_update_seconds:0,age_ms:0,sample_id:42,uptime_ms:86405000}});
-      if(url===source||url===source+'?next')return route.fulfill({headers,contentType:'text/html; charset=utf-8',body:url===source?day:tomorrow});
+      if(url===source)return route.fulfill({headers,json:tomorrow?[day,tomorrow]:[day]});
       return route.abort();
     });
     await page.goto(require('node:url').pathToFileURL(path.resolve('tv/app/index.html')).href);
@@ -58,7 +56,7 @@ function fixture(date,cells){
     assert.equal(await text('#peakPower'),'Пік 1960 Вт');
     assert.equal(await text('#peakTime'),'12:15:36');
     assert.equal(count,1);
-    assert.match(await text('.location'),/Група 7/);
+    assert.match(await text('.location'),/Черга 4\.2/);
     const layout=async()=>{
       const box=await page.locator('#powerPlot').boundingBox();
       assert(box.height>95);

@@ -43,7 +43,7 @@ h2 small{margin-left:.26vw;font-size:1.28vw;font-weight:normal;letter-spacing:0}
 .bar{height:1.17vw;display:flex;position:relative;margin-top:.62vw;border-radius:.3vw;background:#2a3644}
 .bar div:first-child{border-radius:.3vw 0 0 .3vw}.bar div:last-of-type{border-radius:0 .3vw .3vw 0}
 .bar div:only-of-type{border-radius:.3vw}
-.on{background:#56d4aa}.off{background:#ff817c}.maybe{background:repeating-linear-gradient(120deg,#ffc767 0,#ffc767 .25vw,#cf8c33 .25vw,#cf8c33 .43vw)}
+.on{background:#56d4aa}.off{background:#ff817c}
 .bar i{position:absolute;margin:0;top:-.35vw;bottom:-.35vw;width:.23vw;background:white;box-shadow:0 0 0 .11vw #14202c;border-radius:.2vw}
 .bar i:before{content:"";position:absolute;left:-.28vw;top:-.13vw;border-left:.4vw solid transparent;border-right:.4vw solid transparent;border-top:.44vw solid white}
 .axis{display:flex;justify-content:space-between;color:#aabed1;font-size:1.18vw;margin-top:.44vw}

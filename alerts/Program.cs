@@ -70,7 +70,7 @@ sealed class GridNotice : NUIApplication
             (restored ? new Color(.28f,.95f,.69f,1) : new Color(1,.62f,.25f,1));
         stripe.BackgroundColor = color;
         eyebrow.TextColor = color;
-        eyebrow.Text = (test || kind==LiveCard.Demo || kind==LiveCard.RestoredTest) ? "FOSSiBOT    /    ТЕСТ" : "FOSSiBOT    /    F3600 PRO";
+        eyebrow.Text = (test || kind==LiveCard.Demo || kind==LiveCard.RestoredTest) ? "BLUETTI    /    ТЕСТ" : "BLUETTI    /    СТАНЦІЯ";
         card?.Close();
         card=new LiveCard(kind,percent);
         card.Begin();

@@ -1,12 +1,12 @@
 param([Parameter(Mandatory)][string]$MonitorIP,
-      [Parameter(Mandatory)][ValidateRange(1,999)][int]$Group,
+      [Parameter(Mandatory)][ValidatePattern('^[1-9][0-9]?\.[1-9]$')][string]$Group,
       [string]$Profile="FossibotAlerts", [switch]$Sign)
 $ErrorActionPreference='Stop'
 . "$PSScriptRoot\..\tools\lan.ps1"
 Assert-LanAddress $MonitorIP
 Push-Location (Split-Path $PSScriptRoot -Parent)
 try {
-    $base=Join-Path $env:LOCALAPPDATA FossibotMonitorCommunity
+    $base=Join-Path $env:LOCALAPPDATA PPSMonitor
     $sdk=$env:TIZEN_STUDIO
 if(!$sdk -and $Sign){throw 'Set TIZEN_STUDIO first'}
     if($env:DOTNET_ROOT){ $env:PATH="$env:DOTNET_ROOT;$env:PATH" }

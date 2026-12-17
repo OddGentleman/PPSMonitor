@@ -1,10 +1,11 @@
 #include "../alerts/grid.h"
 #define CHECK(cond) do { if(!(cond)) return __LINE__; } while(0)
 extern "C" __declspec(dllexport) int testGrid(){
-  CHECK(gridState(2319,0,0)==1);
-  CHECK(gridState(0,0,0)==0);
-  CHECK(gridState(0,500,0)<0 && gridState(0,0,8)<0 && gridState(65535,0,0)<0);
-  CHECK(gridState(650,0,0)<0 && gridState(0,65535,0)<0);
+  CHECK(gridState(2319,0)==1);
+  CHECK(gridState(0,0)==0);
+  CHECK(gridState(0,500)<0 && gridState(650,0)<0);
+  // Models without a voltage register: input power confirms the grid but never an outage.
+  CHECK(gridState(65535,300)==1 && gridState(65535,0)<0 && gridState(65535,65535)<0);
   GridFilter g;
   CHECK(!g.update(1,1000) && !g.update(1,4000) && g.stable==1);
   CHECK(!g.update(0,5000) && !g.update(1,6000));

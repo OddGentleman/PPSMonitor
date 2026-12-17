@@ -2,11 +2,12 @@
 #include <stdint.h>
 
 // Read only. Loss of a BLE link cannot be used as a mains state.
-// Voltage is in tenths of a volt. Register 21 can also contain status codes.
-inline int gridState(uint16_t ac10,uint16_t watts,uint16_t flags) {
+// ac10 is the station's AC input voltage in tenths of a volt, 65535 when the model has none.
+// Without a voltage register, input power can only confirm that the grid is present.
+inline int gridState(uint16_t ac10,uint16_t acWatts) {
   if(ac10>=1000 && ac10<=3000) return 1;
-  if(ac10==65535 || watts==65535 || flags==65535) return -1;
-  if(ac10<=32 && watts==0 && !(flags&8)) return 0;
+  if(ac10==65535) return acWatts>0 && acWatts!=65535 ? 1 : -1;
+  if(ac10<=32 && acWatts==0) return 0;
   return -1;
 }
 struct GridFilter {

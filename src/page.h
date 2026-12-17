@@ -1,7 +1,7 @@
 #pragma once
 static const char page[] PROGMEM=R"html(<!doctype html>
 <html lang="uk"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>FOSSiBOT · Енергія</title>
+<title>BLUETTI · Енергія</title>
 <style>
 *{box-sizing:border-box}body{margin:0;font:17px Arial,sans-serif;color:#f4f7fa;background:#0d1115}
 main{max-width:860px;margin:auto;padding:6vh 5vw}header,footer,.row,.metrics{display:flex;justify-content:space-between;align-items:center}
@@ -16,7 +16,7 @@ section{margin:4vh 0 12px;padding:6%;border:1px solid #303a42;background:#171e24
 #alert{color:#ffbd54;margin-top:20px}#alert:empty{display:none}#time{font-size:22px}
 @media(max-width:520px){header small{display:block}#link{font-size:12px}header b{font-size:18px}#time{font-size:18px}footer{font-size:12px}}
 </style>
-<main><header><div><b>FOSSiBOT</b> <small>F3600 Pro</small></div><span id="link"><span id="dot"></span><span id="state">Пошук станції</span></span></header>
+<main><header><div><b>BLUETTI</b> <small id="model"></small></div><span id="link"><span id="dot"></span><span id="state">Пошук станції</span></span></header>
 <section><div class="row"><span class="muted">Заряд батареї</span><span id="mode"></span></div>
 <div id="level"><span id="soc">—</span><i>%</i></div><div class="track"><div id="fill"></div></div>
 <div class="row"><span id="label" class="muted">Час роботи</span><b id="time">—</b></div><div id="alert" role="alert"></div></section>
@@ -29,8 +29,9 @@ function put(id,s){el(id).textContent=s}
 function watts(x){return x==null?'—':x+' Вт'}
 function render(d){
  var ok=d&&d.connected&&!d.stale&&d.battery!=null, n=ok?d.battery:null;
+ if(d&&d.model)put('model',d.model);
  var color=!ok?'#85949e':n>50?'#69e5ac':n>=20?'#ffca62':'#ff7672';
- put('state',!d?'ESP32 недоступна':ok?'На зв’язку':!d.connected?'Немає зв’язку зі станцією':d.last_update_seconds==null?'Очікування':'Дані застаріли');
+ put('state',!d?'ESP32 недоступна':ok?'На зв’язку':d.key_exchange_failed?'Помилка шифрування':!d.connected?'Немає зв’язку зі станцією':d.last_update_seconds==null?'Очікування':'Дані застаріли');
  el('dot').style.background=el('fill').style.background=el('level').style.color=color;
  el('fill').style.width=(n||0)+'%';put('soc',ok?String(n).replace('.',','):'—');
  put('input',watts(ok?d.input_watts:null));put('output',watts(ok?d.output_watts:null));

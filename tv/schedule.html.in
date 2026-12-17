@@ -2,7 +2,7 @@
   <aside id="schedule">
     <div class="row">
       <h1>Графік відключень</h1>
-      <div class="location">Чернівці <span>·</span> Група SCHEDULE_GROUP</div>
+      <div class="location">Івано-Франківськ <span>·</span> Черга SCHEDULE_GROUP</div>
     </div>
     <div id="summary">Завантаження графіка…</div>
     <div id="today" class="day"></div>

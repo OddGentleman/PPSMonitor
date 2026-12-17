@@ -7,9 +7,9 @@ DEVICE=os.urandom(6)
 from cryptography.exceptions import InvalidSignature
 
 key=ec.generate_private_key(ec.SECP256R1())
-body=b'\xe9'+bytes(4095)+b'FossibotMonitor 0.6.1 | read-only | ESP32'+pub(key)
+body=b'\xe9'+bytes(4095)+b'PPSMonitor 1.0.0 | read-only | ESP32'+pub(key)
 image=body+hashlib.sha256(body).digest()
-assert descriptor(key,image)[0]=='0.6.1'
+assert descriptor(key,image)[0]=='1.0.0'
 hello=TAG+DEVICE+os.urandom(32)
 msg=packet(key,hello,image,DEVICE)
 assert len(msg)==109 and msg[:4]==struct.pack(">I", len(image))

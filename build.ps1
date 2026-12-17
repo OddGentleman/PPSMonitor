@@ -2,7 +2,7 @@ param([switch]$Alerts, [string]$TvIP)
 $ErrorActionPreference = 'Stop'
 Set-Location -LiteralPath $PSScriptRoot
 # Keep the legacy Xtensa toolchain away from non-ASCII project paths.
-$base=Join-Path $env:LOCALAPPDATA 'FossibotMonitorCommunity'
+$base=Join-Path $env:LOCALAPPDATA 'PPSMonitor'
 $work=Join-Path $base 'build'
 if(!(Test-Path -LiteralPath "$base\keys\ota_key.h")){ throw 'Run tools/ota.py init first' }
 $dist='dist'
@@ -16,7 +16,7 @@ New-Item -ItemType Directory -Force "$work\src", $dist | Out-Null
 if (!(Test-Path "$work\platformio.ini") -or (Get-FileHash platformio.ini).Hash -ne (Get-FileHash "$work\platformio.ini").Hash) {
   Copy-Item -LiteralPath platformio.ini -Destination $work
 }
-foreach($name in 'demand.h','history.h','icon.h','main.cpp','ota.cpp','ota.h','page.h','protocol.h'){
+foreach($name in 'demand.h','history.h','icon.h','main.cpp','ota.cpp','ota.h','page.h','protocol.h','crypto.h'){
   Copy-Item -LiteralPath "src\$name" -Destination "$work\src" -Force
 }
 Copy-Item -LiteralPath "$base\keys\ota_key.h" -Destination "$work\src" -Force
