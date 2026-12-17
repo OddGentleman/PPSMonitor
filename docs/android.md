@@ -40,6 +40,12 @@ Without `adb`, copy `%LOCALAPPDATA%\PPSMonitor\android\PPSMonitor.apk` to the de
 
 The APK is signed with this computer's Android debug key. Build updates on the same computer, or Android refuses to install them over the old version.
 
+### Release builds
+
+Ready-made APKs are attached to the [GitHub releases](https://github.com/OddGentleman/PPSMonitor/releases). Download `PPSMonitor-<version>.apk` on the device and open it. Android asks you to allow installs from the browser or file manager once.
+
+To build a release yourself, run `.\android\build.ps1 -Release`. It writes `%LOCALAPPDATA%\PPSMonitor\android\PPSMonitor-<version>.apk`. The first run creates a release key in `%LOCALAPPDATA%\PPSMonitor\android\signing`. Back up that folder: every update must be signed with the same key. An APK signed with a different key, including the debug builds above, installs only after you uninstall the old app.
+
 ## Set up the app
 
 The settings open on first launch. Later, tap **Settings** on a phone, or press **Menu** or hold **OK** on the TV remote.
