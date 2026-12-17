@@ -49,6 +49,10 @@
     <string name="settings_overlay">Дозволити показ поверх відео</string>
     <string name="settings_test">Тестове сповіщення</string>
     <string name="settings_save">Зберегти</string>
+    <string name="settings_pause">Вимкнути застосунок</string>
+    <string name="settings_pause_note">Коли відключень немає: зупиняє стеження у фоні, Bluetooth і оновлення, навіть після перезавантаження. Усе ввімкнеться знову, коли відкриєш застосунок з іконки.</string>
+    <string name="action_pause">Вимкнути до наступного запуску</string>
+    <string name="paused">Застосунок вимкнено. Відкрий його з іконки, щоб увімкнути знову.</string>
     <string name="settings_footer">Версія %1$s · лише читання, станцією не керує</string>
 
     <string name="error_esp">Перевірте адресу ESP32.</string>

@@ -56,6 +56,8 @@ class MainActivity : Activity() {
         }
         setContentView(web)
         if (!Settings(this).configured) startActivity(Intent(this, SettingsActivity::class.java))
+        // Opening the app ends a pause chosen with "Turn off until next launch".
+        Settings(this).paused = false
         MonitorService.sync(this)
     }
 

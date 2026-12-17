@@ -49,6 +49,10 @@ class Settings(context: Context) {
     var updateMinutes: Int
         get() = prefs.getInt("updateMinutes", 5)
         set(v) = prefs.edit().putInt("updateMinutes", v).apply()
+    /** Turned off by the user until the app is opened again: no service, alarms or restart after boot. */
+    var paused: Boolean
+        get() = prefs.getBoolean("paused", false)
+        set(v) = prefs.edit().putBoolean("paused", v).apply()
     var alerts: Boolean
         get() = prefs.getBoolean("alerts", false)
         set(v) = prefs.edit().putBoolean("alerts", v).apply()

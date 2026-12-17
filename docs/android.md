@@ -72,6 +72,10 @@ With background monitoring on, a small service keeps running, even after a reboo
 
 The schedule comes from the service behind [svitlo.oe.if.ua](https://svitlo.oe.if.ua/), at most every 15 minutes.
 
+### Turn off until next launch
+
+When there are no outages, tap **Вимкнути до наступного запуску** (*Turn off until next launch*) in the settings or on the persistent notification. Monitoring, Bluetooth, updates and alarms stop, also after a reboot. Everything starts again when you open the app from its icon. Your settings are kept.
+
 ### Background updates
 
 | Setting | How it works | Battery use |

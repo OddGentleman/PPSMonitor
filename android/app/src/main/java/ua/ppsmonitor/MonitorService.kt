@@ -65,6 +65,9 @@ class MonitorService : Service(), Station.GridListener {
             .setContentText(if (minutes <= 0) getString(R.string.service_text_live) else getString(R.string.service_text_every, minutes))
             .setContentIntent(openApp(this))
             .setOngoing(true)
+            .addAction(Notification.Action.Builder(null, getString(R.string.action_pause), PendingIntent.getService(
+                this, 3, Intent(this, MonitorService::class.java).setAction(ACTION_PAUSE),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)).build())
             .build()
         if (Build.VERSION.SDK_INT >= 29) startForeground(1, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
         else startForeground(1, notification)
@@ -83,6 +86,12 @@ class MonitorService : Service(), Station.GridListener {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_PAUSE) {
+            // Satisfy a pending startForeground, then stop until the app is opened again.
+            foreground()
+            pause(this)
+            return START_NOT_STICKY
+        }
         foreground()
         when (intent?.action) {
             ACTION_TEST -> handler.post { onGridChange(TEST, Station.pollForAlerts() ?: JSONObject()) }
@@ -245,6 +254,7 @@ class MonitorService : Service(), Station.GridListener {
         const val ACTION_TEST = "ua.ppsmonitor.TEST_ALERT"
         const val ACTION_REFRESH = "ua.ppsmonitor.REFRESH"
         const val ACTION_SETTINGS = "ua.ppsmonitor.SETTINGS"
+        const val ACTION_PAUSE = "ua.ppsmonitor.PAUSE"
         const val TEST = 1
         private const val ID_GRID = 2
         private const val ID_BATTERY = 3
@@ -311,11 +321,23 @@ class MonitorService : Service(), Station.GridListener {
             am.cancel(alarm(context, 1)); am.cancel(alarm(context, 2))
         }
 
+        /**
+         * Stops monitoring until the app is opened from the launcher again: the service, its alarms,
+         * the Bluetooth link and the restart after a reboot. Alert settings are kept.
+         */
+        fun pause(context: Context) {
+            Settings(context).paused = true
+            context.stopService(Intent(context, MonitorService::class.java))
+            cancelAlarms(context)
+            releaseAlarmLock()
+            context.getSystemService(NotificationManager::class.java).cancelAll()
+        }
+
         /** Starts, updates or stops the service to match the settings. */
         fun sync(context: Context) {
             val intent = Intent(context, MonitorService::class.java).setAction(ACTION_SETTINGS)
             val s = Settings(context)
-            if (s.alerts && (s.configured || s.scheduleOn)) {
+            if (s.alerts && !s.paused && (s.configured || s.scheduleOn)) {
                 try { context.startForegroundService(intent) } catch (_: Exception) { /* background start refused */ }
             } else {
                 context.stopService(intent)
@@ -328,6 +350,7 @@ class MonitorService : Service(), Station.GridListener {
 /** The periodic and reminder alarms. Keeps the phone awake until the service has read the station. */
 class RefreshReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        if (Settings(context).paused) return
         MonitorService.holdAlarmLock(context)
         val service = Intent(context, MonitorService::class.java).setAction(MonitorService.ACTION_REFRESH)
         try {

@@ -37,6 +37,7 @@ import android.widget.Toast
 class SettingsActivity : Activity() {
     private lateinit var s: Settings
     private lateinit var esp: EditText
+    private lateinit var espHeading: TextView
     private lateinit var group: EditText
     private lateinit var station: TextView
     private lateinit var found: LinearLayout
@@ -104,10 +105,14 @@ class SettingsActivity : Activity() {
         choice(s.layout, listOf("auto" to R.string.layout_auto, "phone" to R.string.layout_phone, "tv" to R.string.layout_tv)) { s.layout = it }
 
         heading(R.string.settings_source)
-        choice(s.source, listOf("auto" to R.string.source_auto, "esp" to R.string.source_esp, "ble" to R.string.source_ble)) { s.source = it }
+        choice(s.source, listOf("auto" to R.string.source_auto, "esp" to R.string.source_esp, "ble" to R.string.source_ble)) {
+            s.source = it
+            showEsp(it)
+        }
 
-        heading(R.string.settings_esp)
+        espHeading = heading(R.string.settings_esp)
         esp = field(s.espHost, R.string.settings_esp_hint, InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI)
+        showEsp(s.source)
 
         heading(R.string.settings_station)
         station = note(stationLabel())
@@ -176,6 +181,18 @@ class SettingsActivity : Activity() {
             root.addView(this)
         }
 
+        heading(R.string.settings_pause)
+        note(getString(R.string.settings_pause_note))
+        Button(this).apply {
+            setText(R.string.action_pause); textSize = 14f * scale
+            setOnClickListener {
+                MonitorService.pause(this@SettingsActivity)
+                Toast.makeText(this@SettingsActivity, R.string.paused, Toast.LENGTH_LONG).show()
+                finishAffinity()
+            }
+            root.addView(this)
+        }
+
         Button(this).apply {
             setText(R.string.settings_save); textSize = 18f * scale
             setOnClickListener { if (save()) finish() }
@@ -187,7 +204,17 @@ class SettingsActivity : Activity() {
             setBackgroundColor(Color.rgb(13, 17, 21))
             addView(root)
         })
-        esp.requestFocus()
+        // Open without a cursor in a text field. On a phone the page itself holds the first focus;
+        // on a TV the remote starts on the first option.
+        if (!tv) root.apply { isFocusableInTouchMode = true; requestFocus() }
+    }
+
+    /** The ESP32 address is pointless when only Bluetooth is used. The value is kept for later. */
+    private fun showEsp(source: String) {
+        val visible = if (source == "ble") View.GONE else View.VISIBLE
+        espHeading.visibility = visible
+        esp.visibility = visible
+        if (visible == View.GONE) esp.clearFocus()
     }
 
     private val Int.dp get() = (this * resources.displayMetrics.density).toInt()
@@ -198,13 +225,14 @@ class SettingsActivity : Activity() {
 
     private fun save(): Boolean {
         val host = esp.text.toString().trim().removePrefix("http://").trimEnd('/')
-        if (host.isNotEmpty() && !Settings.validHost(host)) { toast(R.string.error_esp); return false }
+        // A hidden field (Bluetooth only) cannot be corrected, so it is not checked.
+        if (s.source != "ble" && host.isNotEmpty() && !Settings.validHost(host)) { toast(R.string.error_esp); return false }
         val g = group.text.toString().trim().replace(',', '.')
         if (g.isNotEmpty() && !OutageSchedule.validGroup(g)) { toast(R.string.error_group); return false }
         val text = levels.text.toString()
         val parsed = text.split(',', ' ', ';').filter { it.isNotBlank() }.map { it.trim().removeSuffix("%").toIntOrNull() }
         if (parsed.any { it == null || it !in 1..99 }) { toast(R.string.error_levels); return false }
-        s.espHost = host
+        if (s.source != "ble" || Settings.validHost(host) || host.isEmpty()) s.espHost = host
         s.scheduleGroup = g
         s.alerts = alerts.isChecked
         s.batteryLevels = parsed.filterNotNull().distinct().sortedDescending()
