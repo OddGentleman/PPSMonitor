@@ -39,7 +39,7 @@ function render(d){
  put('ac',ok&&d.ac_enabled!=null?'Вихід AC '+(d.ac_enabled?'увімкнено':'вимкнено'):'');
  var charging=ok&&d.charging, t=ok?(charging?d.time_to_full_minutes:d.remaining_minutes):null;
  put('label',charging?'До повного заряду':'Час роботи');put('time',t>0?(t>=60?Math.floor(t/60)+' год ':'')+t%60+' хв':'—');
- put('mode',charging?'Заряджання':'');put('age',d&&d.last_update_seconds!=null?'Оновлено '+d.last_update_seconds+' с тому':'Очікування даних');
+ put('mode',charging?'Заряджання':'');put('age',d&&d.last_update_seconds!=null?(d.last_update_seconds>=5?'Оновлено '+d.last_update_seconds+' с тому':''):'Очікування даних');
  put('alert',ok&&n<=20?(n<=5?'Критичний заряд · до 5%':n<=10?'Дуже низький заряд · до 10%':'Низький заряд · до 20%'):'');
 }
 var pending=null;

@@ -61,7 +61,7 @@ footer{flex-wrap:wrap;gap:10px;margin:16px 0 4px}
 footer button{font-size:16px;flex:1 1 40%}
 footer #graphKeys{flex-basis:100%;text-align:center;color:#86d8fa}
 footer #graphKeys:empty{display:none}
-#age{flex-basis:100%;text-align:center}
+#age{flex-basis:100%;text-align:center}#age:empty{display:none}
 @media(min-width:900px){
   main{max-width:none;padding:20px 28px}
   #columns{display:flex;gap:16px}

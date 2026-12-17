@@ -11,6 +11,8 @@ import android.view.View
 import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.view.WindowManager
+import android.os.Build
+import android.widget.FrameLayout
 import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
@@ -54,7 +56,20 @@ class MainActivity : Activity() {
             webViewClient = Client()
             addJavascriptInterface(Bridge(), "App")
         }
-        setContentView(web)
+        // Android 15 draws apps edge to edge: keep the page clear of the status and navigation bars.
+        setContentView(FrameLayout(this).apply {
+            setBackgroundColor(Color.rgb(12, 18, 25))
+            addView(web)
+            setOnApplyWindowInsetsListener { v, insets ->
+                if (tv) v.setPadding(0, 0, 0, 0)
+                else if (Build.VERSION.SDK_INT >= 30) {
+                    val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
+                    v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+                } else @Suppress("DEPRECATION") v.setPadding(insets.systemWindowInsetLeft, insets.systemWindowInsetTop,
+                    insets.systemWindowInsetRight, insets.systemWindowInsetBottom)
+                insets
+            }
+        })
         if (!Settings(this).configured) startActivity(Intent(this, SettingsActivity::class.java))
         // Opening the app ends a pause chosen with "Turn off until next launch".
         Settings(this).paused = false

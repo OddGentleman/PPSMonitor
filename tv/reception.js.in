@@ -15,7 +15,8 @@ function updateAge(){
   var seconds=Math.floor(elapsed/1000);
   if(seconds===drawnAge) return;
   drawnAge=seconds;
-  put('age','Оновлено '+seconds+' с тому');
+  // Fresh data needs no caption; the age appears only once updates fall behind.
+  put('age',seconds>=5?'Оновлено '+seconds+' с тому':'');
   if(elapsed>=5000){
     el('link').className='delayed';
     put('state','Затримка даних · '+seconds+' с');

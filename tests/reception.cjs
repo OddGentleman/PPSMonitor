@@ -26,7 +26,7 @@ now+=1000;timers[1000]();receive(null,503);
 now+=1000;timers[1000]();receive(sample);
 now+=999;timers[250]();expect('live','46,1','360 Вт');
 now++;timers[250]();expect('delayed','46,1','360 Вт');
-assert.match(nodes.state.textContent,/5 с/);
+assert.match(nodes.state.textContent,/5 с/);assert.match(nodes.age.textContent,/5 с тому/);
 now+=9999;timers[1000]();receive({connected:false,stale:true,battery:null});
 expect('delayed','46,1','360 Вт');
 now++;timers[250]();expect('lost','—','—');
