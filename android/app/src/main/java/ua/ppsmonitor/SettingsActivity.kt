@@ -46,6 +46,7 @@ class SettingsActivity : Activity() {
     private lateinit var levels: EditText
     private lateinit var changes: Switch
     private lateinit var link: Switch
+    private lateinit var share: Switch
     private var reminder = 30
     private var updateMinutes = 5
     private var tv = false
@@ -165,6 +166,12 @@ class SettingsActivity : Activity() {
             setOnClickListener { exactAlarms() }
             root.addView(this)
         }
+
+        heading(R.string.settings_share)
+        share = switch(R.string.settings_share_switch, s.lanShare)
+        val here = LanServer.addresses().joinToString(", ") { "$it:${LanServer.PORT}" }
+        note(getString(R.string.settings_share_note, here.ifEmpty { getString(R.string.settings_share_offline) }))
+
         if (Settings.deviceIsTv(this)) {
             note(getString(R.string.settings_overlay_note))
             Button(this).apply {
@@ -240,6 +247,7 @@ class SettingsActivity : Activity() {
         s.scheduleChanges = changes.isChecked
         s.linkAlert = link.isChecked
         s.updateMinutes = updateMinutes
+        s.lanShare = share.isChecked
         if (!s.configured && !s.scheduleOn) { toast(R.string.error_source); return false }
         Station.init(this)
         Station.reconfigure()

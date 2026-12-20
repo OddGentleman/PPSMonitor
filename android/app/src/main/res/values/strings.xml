@@ -45,6 +45,10 @@
     <string name="settings_exact">Дозволити точні будильники (точний інтервал уві сні)</string>
     <string name="battery_granted">Обмежень уже немає.</string>
     <string name="battery_manual">Відкрийте Налаштування → Застосунки → BLUETTI Монітор → Батарея.</string>
+    <string name="settings_share">Доступ з мережі</string>
+    <string name="settings_share_switch">Ділитися даними станції з іншими пристроями</string>
+    <string name="settings_share_note">Інші пристрої читають дані станції в тому ж форматі, що й з ESP32: http://адреса/status і /power-history. Адреса цього пристрою: %1$s. Інший телефон із цим застосунком може вказати її як «Адресу ESP32» і вибрати «Лише ESP32». Лише читання. Працює, коли ввімкнено стеження у фоні.</string>
+    <string name="settings_share_offline">немає мережі</string>
     <string name="settings_overlay_note">На телевізорі картка з’являється поверх відео, якщо дозволено показ над іншими застосунками.</string>
     <string name="settings_overlay">Дозволити показ поверх відео</string>
     <string name="settings_test">Тестове сповіщення</string>

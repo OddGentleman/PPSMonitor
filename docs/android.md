@@ -86,3 +86,13 @@ When there are no outages, tap **Вимкнути до наступного за
 Android may delay inexact alarms to about 10 minutes in deep sleep. If the settings show **Allow exact alarms**, tap it to keep the interval. Some phones (Xiaomi, Samsung, Huawei and others) also stop background apps on their own. Tap **Don't restrict background work**, and in the phone's battery settings set the app to *Unrestricted* or *No restrictions*.
 
 An alert needs two readings, 2 seconds apart, that agree on the new state. A lost connection never counts as an outage. Models without a voltage reading [cannot detect an outage](installation.md#supported-stations).
+
+## Share readings on the network
+
+Without an ESP32, only one device can hold the Bluetooth link to the station. Turn on **Ділитися даними станції з іншими пристроями** (*Share station data with other devices*) on that device, for example a spare phone that stays at home, and other devices can read the station through it.
+
+- It serves `http://<address>:8765/status` and `/power-history` in the same JSON format as the ESP32. The settings show this device's addresses.
+- Another phone or TV with this app: enter `<address>:8765` as the **ESP32 address** and choose **ESP32 only**.
+- A wall dashboard or a script on the same device: use `http://localhost:8765/status`.
+- It is read only and answers only these two paths. It runs while background monitoring is on, so choose **Continuous** updates. While someone polls `/status`, readings speed up to one per second, as with the ESP32.
+- Anyone on the same network, or on a VPN such as Tailscale, can read it. Turn it on only on networks you trust.

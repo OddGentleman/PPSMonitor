@@ -108,6 +108,7 @@ While the app is open it reads the station every second. When you leave it, read
 | **Дозволити точні будильники** | Shown when needed: keeps periodic updates on time in deep sleep |
 | **Дозволити показ поверх відео** (TV only) | Lets the alert card appear over other apps |
 | **Тестове сповіщення** (Test notification) | Shows a sample alert |
+| **Ділитися даними станції з іншими пристроями** (Share station data with other devices) | Serves `/status` and `/power-history` in the ESP32 format on port 8765, so this device can stand in for an ESP32. See [Share readings on the network](docs/android.md#share-readings-on-the-network). |
 | **Вимкнути до наступного запуску** | See [Turn off until next launch](#turn-off-until-next-launch) |
 | **Зберегти** (Save) | Saves and applies the settings |
 
