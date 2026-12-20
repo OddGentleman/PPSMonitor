@@ -106,6 +106,7 @@ class MonitorService : Service(), Station.GridListener {
             awake?.release(); awake = null
         }
         scheduleRefresh(this)
+        LanServer.sync(this)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -129,6 +130,7 @@ class MonitorService : Service(), Station.GridListener {
         handler.removeCallbacksAndMessages(null)
         worker.quitSafely()
         if (Station.gridListener === this) Station.gridListener = null
+        LanServer.stop()
         Station.release("alerts")
         overlay?.hide()
         awake?.release(); awake = null

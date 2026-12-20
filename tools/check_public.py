@@ -113,6 +113,8 @@ android/app/src/test/java/ua/ppsmonitor/BluettiCryptoTest.kt
 android/app/src/main/java/ua/ppsmonitor/Alerts.kt
 android/app/src/main/java/ua/ppsmonitor/OutageSchedule.kt
 android/app/src/test/java/ua/ppsmonitor/AlertsTest.kt
+android/app/src/main/java/ua/ppsmonitor/LanServer.kt
+android/app/src/test/java/ua/ppsmonitor/LanServerTest.kt
 """.split())
 ASSETS = {
     "docs/images/power-history.png": "89f8cc8a5065afd0e6c25b2138147bd263488402eacb4b072c6f2e7095773a7d",

@@ -56,6 +56,10 @@ class Settings(context: Context) {
     var alerts: Boolean
         get() = prefs.getBoolean("alerts", false)
         set(v) = prefs.edit().putBoolean("alerts", v).apply()
+    /** Serve /status and /power-history to other devices on port [LanServer.PORT]. */
+    var lanShare: Boolean
+        get() = prefs.getBoolean("lanShare", false)
+        set(v) = prefs.edit().putBoolean("lanShare", v).apply()
     /** auto, phone or tv. */
     var layout: String
         get() = prefs.getString("layout", "auto") ?: "auto"

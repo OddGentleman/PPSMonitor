@@ -131,6 +131,8 @@
 !/android/app/src/test/java/ua/ppsmonitor/BluettiTest.kt
 !/android/app/src/main/java/ua/ppsmonitor/BluettiCrypto.kt
 !/android/app/src/test/java/ua/ppsmonitor/BluettiCryptoTest.kt
+!/android/app/src/main/java/ua/ppsmonitor/LanServer.kt
+!/android/app/src/test/java/ua/ppsmonitor/LanServerTest.kt
 /android/app/build/
 /android/.gradle/
 /android/build/
